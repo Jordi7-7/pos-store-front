@@ -184,10 +184,10 @@ export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activ
                     key={refund.id}
                     className="flex justify-between items-center text-xs border-b border-border-card/40 pb-1 last:border-b-0 last:pb-0 font-mono"
                   >
-                    <div className="truncate max-w-[280px]">
+                    <div className="min-w-0">
                       <span className="text-neutral mr-1.5">[{refund.createdAtFormatted}]</span>
                       <span className="text-secondary font-sans">{refund.reason || 'Devolución de prendas'}</span>
-                      <span className="text-neutral ml-1.5">· {refund.paymentMethodName}</span>
+                      <span className="text-neutral ml-1.5 whitespace-nowrap">· {refund.paymentMethodName}</span>
                     </div>
                     <span className="font-bold text-amber-600">
                       {refund.totalRefundedFormatted}

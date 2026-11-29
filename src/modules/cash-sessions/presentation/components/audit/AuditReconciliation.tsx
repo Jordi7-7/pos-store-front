@@ -82,17 +82,24 @@ export const AuditReconciliation: React.FC<{ details: CashSessionDetailsVM }> = 
         <Verdict details={details} />
       </div>
 
-      <dl className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-lg bg-muted/40 px-4 py-3 text-sm">
-        <div className="flex items-baseline gap-2">
-          <dt className="text-muted-foreground">Ventas netas</dt>
-          <dd className="font-semibold tabular-nums text-secondary">{kpis.netSalesFormatted}</dd>
-        </div>
+      {/* Se lee como la cuenta: lo cobrado con cada método, menos lo devuelto, da las ventas netas */}
+      <dl aria-label="Resumen de ventas" className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-lg bg-muted/40 px-4 py-3 text-sm">
         {kpis.methodsFormatted.map((method) => (
           <div key={method.code} className="flex items-baseline gap-2">
             <dt className="text-muted-foreground">{method.name}</dt>
             <dd className="font-medium tabular-nums">{method.salesFormatted}</dd>
           </div>
         ))}
+        {kpis.totalRefunds > 0 && (
+          <div className="flex items-baseline gap-2">
+            <dt className="text-muted-foreground">Devoluciones</dt>
+            <dd className="font-medium tabular-nums text-rose-600">{kpis.totalRefundsFormatted}</dd>
+          </div>
+        )}
+        <div className="flex items-baseline gap-2">
+          <dt className="text-muted-foreground">Ventas netas</dt>
+          <dd className="font-semibold tabular-nums text-secondary">{kpis.netSalesFormatted}</dd>
+        </div>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground sm:ml-auto">
           <Info className="size-3.5" />
           Solo el efectivo entra a la gaveta.
