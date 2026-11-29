@@ -18,6 +18,7 @@ export const TodaySalesCard: React.FC<TodaySalesCardProps> = ({
   totalSales,
   itemsCount,
   netSales,
+  netItemsCount,
   refunds,
 }) => {
   const hasRefunds = (refunds?.totalRefunded || 0) > 0;
@@ -82,7 +83,7 @@ export const TodaySalesCard: React.FC<TodaySalesCardProps> = ({
               Productos vendidos
             </p>
             <p className="text-base font-black text-secondary tracking-tight">
-              {itemsCount || 0} <span className="text-xs font-normal text-neutral">unidades</span>
+              {netItemsCount ?? (itemsCount || 0)} <span className="text-xs font-normal text-neutral">unidades</span>
             </p>
           </div>
           <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600">
