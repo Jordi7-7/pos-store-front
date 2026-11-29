@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PaymentMethod } from '@/shared/domain/enums/payments';
+import { PaymentMethodType } from '@/shared/domain/enums/payments';
 import type { ClosingTicketData, TicketSaleData } from '../../domain/entities/ticket';
 import { buildCalibrationBytes, buildClosingReceiptBytes, buildSaleReceiptBytes } from './escpos-builder';
 import { parseEscPosBytes } from './escpos-parser';
@@ -13,7 +13,6 @@ const sale: TicketSaleData = {
   branchName: 'Sucursal Centro',
   clientName: 'Consumidor Final',
   items: [{ productName: 'Camisa', variantSku: 'CAM-1', quantity: 2, price: 1234.5 }],
-  paymentMethod: PaymentMethod.EFECTIVO,
   subtotal: 2469,
   total: 2469,
 };
@@ -30,7 +29,7 @@ const closing: ClosingTicketData = {
   expectedBalance: 100,
   salesTotal: 0,
   expensesTotal: 0,
-  paymentsBreakdown: {},
+  methodSales: [],
   refundsList: [],
   salesList: [],
   expensesList: [],
@@ -73,6 +72,33 @@ describe('ticket de cierre: los importes salen con la moneda de la tienda', () =
     const eur = textOf(buildClosingReceiptBytes(closing, { format: { currencyCode: 'EUR', locale: 'es-ES' }, openDrawer: false, cutPaper: false }));
     expect(eur).toContain('EUR');
     expect(eur).not.toContain('$');
+  });
+});
+
+describe('métodos de pago en los tickets', () => {
+  const options = { format: { currencyCode: 'MXN', locale: 'es-MX' }, openDrawer: false, cutPaper: false } as const;
+
+  it('el cierre resta del cajón solo lo devuelto en efectivo y lista cada método', () => {
+    const text = textOf(
+      buildClosingReceiptBytes(
+        {
+          ...closing,
+          cashSales: 70,
+          salesTotal: 40,
+          refundsTotal: 60,
+          cashRefundsTotal: 10,
+          methodSales: [
+            { name: 'Efectivo', type: PaymentMethodType.CASH, amount: 70 },
+            { name: 'Banco', type: PaymentMethodType.TRANSFER, amount: 30 },
+          ],
+        },
+        options,
+      ),
+    );
+
+    expect(text).toMatch(/Devoluciones Efec: +-\$10\.00/);
+    expect(text).toMatch(/Devoluciones\/Reemb: +-\$60\.00/);
+    expect(text).toMatch(/Ventas Banco: +\$30\.00/);
   });
 });
 

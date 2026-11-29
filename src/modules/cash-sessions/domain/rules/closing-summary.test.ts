@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PaymentMethod, SaleStatus } from '@/shared/domain/enums/payments';
+import { SaleStatus } from '@/shared/domain/enums/payments';
 import { CashSessionDifferenceStatus, CashSessionStatus } from '../enums';
 import type { CashSessionDetailsEntity, CashSessionSaleEntity } from '../entities/cash-session.entity';
 import { buildClosingSummary } from './closing-summary';
@@ -12,7 +12,7 @@ const item = (sku: string, total: number, quantity: number, attributeValues: str
 const sale = (items: ReturnType<typeof item>[]): CashSessionSaleEntity => ({
   id: 's', invoiceNumber: '1', createdAt: '2026-11-05T17:00:00Z', userName: 'C', customerName: 'X', customerIdentity: '1', totalItems: items.length,
   status: SaleStatus.COMPLETED, subtotal: 0, discountAmount: 0, itemsDiscountAmount: 0, globalDiscountAmount: 0, total: 0,
-  paymentMethod: PaymentMethod.EFECTIVO, payments: [], items,
+  payments: [], items,
 });
 
 const details = (overrides: Partial<CashSessionDetailsEntity> = {}, session: Partial<CashSessionDetailsEntity['session']> = {}): CashSessionDetailsEntity => ({
@@ -21,7 +21,7 @@ const details = (overrides: Partial<CashSessionDetailsEntity> = {}, session: Par
     status: CashSessionStatus.OPEN, isClosed: false, openedAt: '2026-11-05T16:00:00Z', closedAt: null, openedByName: 'C', branchName: 'B', branchAddress: '',
     cashRegisterName: 'Caja', cashRegisterCode: '1', totalSales: 0, ...session,
   },
-  kpis: { grossSales: 310, netSales: 0, cashSales: 310, cardSales: 0, totalExpenses: 0, totalRefunds: 310, salesCount: 1, expensesCount: 0, refundsCount: 1 },
+  kpis: { grossSales: 310, netSales: 0, cashSales: 310, cardSales: 0, totalExpenses: 0, totalRefunds: 310, cashRefunds: 310, methods: [], salesCount: 1, expensesCount: 0, refundsCount: 1 },
   sales: [],
   expenses: [],
   refunds: [],
@@ -35,10 +35,18 @@ describe('resumen del cierre', () => {
 
   it('un turno abierto sin esperado del servidor lo calcula con la regla del arqueo (sin coma flotante)', () => {
     const summary = buildClosingSummary(
-      details({ kpis: { grossSales: 0.3, netSales: 0.28, cashSales: 0.1, cardSales: 0.2, totalExpenses: 0.05, totalRefunds: 0.02, salesCount: 2, expensesCount: 1, refundsCount: 1 } }, { openingBalance: 10, expectedBalance: null }),
+      details({ kpis: { grossSales: 0.3, netSales: 0.28, cashSales: 0.1, cardSales: 0.2, totalExpenses: 0.05, totalRefunds: 0.02, cashRefunds: 0.02, methods: [], salesCount: 2, expensesCount: 1, refundsCount: 1 } }, { openingBalance: 10, expectedBalance: null }),
     );
     expect(summary.expectedCash).toBe(10.03);
     expect(summary.avgTicket).toBe(0.14);
+  });
+
+  it('del cajón solo sale lo devuelto en efectivo, aunque se haya devuelto más por otros métodos', () => {
+    const kpis = { grossSales: 100, netSales: 40, cashSales: 70, cardSales: 30, totalExpenses: 0, totalRefunds: 60, cashRefunds: 10, methods: [], salesCount: 2, expensesCount: 0, refundsCount: 2 };
+
+    const summary = buildClosingSummary(details({ kpis }, { openingBalance: 10, expectedBalance: null }));
+
+    expect(summary).toMatchObject({ refundsTotal: 60, cashRefunds: 10, expectedCash: 70 });
   });
 
   it('agrupa los productos por SKU con lo realmente cobrado (descuentos incluidos)', () => {

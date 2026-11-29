@@ -15,6 +15,7 @@ import type { SaleItemRow, NewExchangeItem } from './exchange-return.types';
 import { formatMoney } from './exchange-return.types';
 import { refundAmount } from '../../../../domain/rules/exchange-rules';
 import { useCurrencySymbol } from '@/modules/auth/presentation/hooks/useCurrencySymbol';
+import { PaymentMethodPicker, PaymentReferenceInput, type PaymentMethodEntity } from '@/modules/payment-methods';
 
 interface ExchangeItemsStepProps {
   selectedReturnItems: SaleItemRow[];
@@ -35,6 +36,11 @@ interface ExchangeItemsStepProps {
   onChangeReason: (val: string) => void;
   onConfirmExchange: () => void;
   isProcessing: boolean;
+  methods: PaymentMethodEntity[];
+  selectedMethod: PaymentMethodEntity | undefined;
+  onSelectMethod: (code: string) => void;
+  referenceText: string;
+  onChangeReferenceText: (text: string) => void;
 }
 
 export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
@@ -56,6 +62,11 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
   onChangeReason,
   onConfirmExchange,
   isProcessing,
+  methods,
+  selectedMethod,
+  onSelectMethod,
+  referenceText,
+  onChangeReferenceText,
 }) => {
   const currencySymbol = useCurrencySymbol();
   return (
@@ -239,6 +250,16 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
         <div className="flex items-center gap-2 text-xs text-amber-500 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           Escanea al menos una prenda nueva para completar el cambio.
+        </div>
+      )}
+
+      {newItems.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground font-semibold">
+            {exchangeDiff < 0 ? '¿Cómo devuelves la diferencia?' : '¿Cómo se paga la diferencia?'}
+          </p>
+          <PaymentMethodPicker methods={methods} selectedCode={selectedMethod?.code} onSelect={onSelectMethod} label="Método de la diferencia" />
+          <PaymentReferenceInput method={selectedMethod} value={referenceText} onChange={onChangeReferenceText} />
         </div>
       )}
 

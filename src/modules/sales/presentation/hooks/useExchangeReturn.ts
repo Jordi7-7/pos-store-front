@@ -15,6 +15,7 @@ import type {
 } from '../components/pos/exchange-return/exchange-return.types';
 import { formatMoney } from '../components/pos/exchange-return/exchange-return.types';
 import { computeLineDiscount } from '../../domain/rules/cart-rules';
+import { activeMethods, pickMethod, refundOptions, suggestedRefundCode, usePaymentMethods } from '@/modules/payment-methods';
 import { combinationLabel, readExchangeScan } from '../../domain/rules/exchange-scan';
 import type { CartProductRef, CartVariantRef } from '../../domain/entities/cart-item';
 import { exchangeDifference, newItemsTotal, returnTotal } from '../../domain/rules/exchange-rules';
@@ -47,6 +48,12 @@ export function useExchangeReturn({
   // Reason
   const [reason, setReason] = useState('');
 
+  // Método con el que se devuelve el dinero (devolución) o se paga la diferencia (cambio)
+  const { methods } = usePaymentMethods();
+  const [chosenRefundCode, setRefundCode] = useState<string>();
+  const [chosenExchangeCode, setExchangeCode] = useState<string>();
+  const [referenceText, setReferenceText] = useState('');
+
   // Exchange items
   const [newItems, setNewItems] = useState<NewExchangeItem[]>([]);
   const [scanInput, setScanInput] = useState('');
@@ -64,6 +71,9 @@ export function useExchangeReturn({
     setNewItems([]);
     setScanInput('');
     setVariantChoice(null);
+    setRefundCode(undefined);
+    setExchangeCode(undefined);
+    setReferenceText('');
   }, []);
 
   const handleClose = useCallback(() => {
@@ -108,6 +118,17 @@ export function useExchangeReturn({
   const allItemsFullyRefunded = !!foundSale && foundSale.items.length > 0 && foundSale.items.every((item) => item.refundableQty === 0);
 
   const totalToReturn = returnTotal(selectedReturnItems, returnQtyMap);
+
+  // Se propone el método con el que se cobró la venta
+  const suggested = suggestedRefundCode(foundSale?.payments ?? []);
+  const refundMethods = refundOptions(methods, foundSale?.payments ?? []);
+  const refundMethod = pickMethod(refundMethods, chosenRefundCode ?? suggested);
+  const exchangeMethods = activeMethods(methods);
+  const exchangeMethod = pickMethod(exchangeMethods, chosenExchangeCode ?? suggested);
+  const selectExchangeMethod = (code: string) => {
+    setExchangeCode(code);
+    setReferenceText('');
+  };
 
   const focusScan = useCallback(() => {
     setTimeout(() => scanRef.current?.focus(), 100);
@@ -224,19 +245,19 @@ export function useExchangeReturn({
 
   // Confirm Refund
   const handleConfirmRefund = useCallback(async () => {
-    if (!foundSale || selectedReturnItems.length === 0) return;
+    if (!foundSale || !refundMethod || selectedReturnItems.length === 0) return;
     try {
-      await refundSale({ branchId, saleId: foundSale.id, cashSessionId, reason, defaultReason: 'Devolución desde POS', items: returnedItems });
-      toast.success(`Devolución procesada: ${formatMoney(totalToReturn)}`);
+      await refundSale({ branchId, saleId: foundSale.id, cashSessionId, reason, defaultReason: 'Devolución desde POS', items: returnedItems, paymentMethod: refundMethod.code });
+      toast.success(`Devolución procesada: ${formatMoney(totalToReturn)} por ${refundMethod.name}`);
       handleClose();
     } catch (err) {
       toast.error(failureMessage(err, 'Error al procesar la devolución'));
     }
-  }, [foundSale, selectedReturnItems, branchId, cashSessionId, reason, returnedItems, totalToReturn, refundSale, handleClose]);
+  }, [foundSale, refundMethod, selectedReturnItems, branchId, cashSessionId, reason, returnedItems, totalToReturn, refundSale, handleClose]);
 
   // Confirm Exchange
   const handleConfirmExchange = useCallback(async () => {
-    if (!foundSale || selectedReturnItems.length === 0 || newItems.length === 0) return;
+    if (!foundSale || !exchangeMethod || selectedReturnItems.length === 0 || newItems.length === 0) return;
     try {
       await exchangeProducts({
         branchId,
@@ -246,13 +267,15 @@ export function useExchangeReturn({
         returned: returnedItems,
         reason,
         newLines: newItems,
+        method: exchangeMethod,
+        referenceNumber: referenceText,
       });
 
       const msg =
         exchangeDiff > 0
-          ? `Cambio completado. Cliente paga diferencia: ${formatMoney(exchangeDiff)}`
+          ? `Cambio completado. Cliente paga diferencia: ${formatMoney(exchangeDiff)} con ${exchangeMethod.name}`
           : exchangeDiff < 0
-          ? `Cambio completado. Devolver al cliente: ${formatMoney(Math.abs(exchangeDiff))}`
+          ? `Cambio completado. Devolver al cliente: ${formatMoney(Math.abs(exchangeDiff))} por ${exchangeMethod.name}`
           : 'Cambio completado. Sin diferencia.';
       toast.success(msg);
       handleClose();
@@ -261,7 +284,7 @@ export function useExchangeReturn({
       // Si la devolución ya se registró, esta venta ya no tiene esas unidades por devolver
       if (err instanceof ExchangeError && err.code === 'REFUND_DONE_SALE_FAILED') handleClose();
     }
-  }, [foundSale, selectedReturnItems, newItems, branchId, cashSessionId, reason, returnedItems, exchangeDiff, exchangeProducts, handleClose]);
+  }, [foundSale, exchangeMethod, referenceText, selectedReturnItems, newItems, branchId, cashSessionId, reason, returnedItems, exchangeDiff, exchangeProducts, handleClose]);
 
   const isProcessing = isRefunding || isExchanging;
 
@@ -294,6 +317,14 @@ export function useExchangeReturn({
     handleUpdateNewItemDiscount,
     totalNewItems,
     exchangeDiff,
+    refundMethods,
+    refundMethod,
+    setRefundCode,
+    exchangeMethods,
+    exchangeMethod,
+    selectExchangeMethod,
+    referenceText,
+    setReferenceText,
     handleSearch,
     handleConfirmRefund,
     handleConfirmExchange,

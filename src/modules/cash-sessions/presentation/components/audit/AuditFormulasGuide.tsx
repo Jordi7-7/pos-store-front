@@ -42,14 +42,14 @@ export const AuditFormulasGuide: React.FC<AuditFormulasGuideProps> = ({ details,
               <div>(+) Fondo Inicial: <span className="text-secondary font-bold">{details.session.openingBalanceFormatted}</span></div>
               <div>(+) Cobros Efectivo: <span className="text-emerald-600 font-bold">{details.kpis.cashSalesFormatted}</span></div>
               <div>(-) Gastos en Caja: <span className="text-rose-500 font-bold">{details.kpis.totalExpensesFormatted}</span></div>
-              <div>(-) Devoluciones Efec: <span className="text-amber-600 font-bold">{details.kpis.totalRefundsFormatted}</span></div>
+              <div>(-) Devoluciones Efec: <span className="text-amber-600 font-bold">{details.kpis.cashRefundsFormatted}</span></div>
               <div className="border-t border-border-card/60 pt-1 mt-1 font-bold text-primary flex justify-between">
                 <span>(=) Efectivo Esperado:</span>
                 <span>{details.session.expectedBalanceFormatted}</span>
               </div>
             </div>
             <p className="text-xs text-neutral leading-tight">
-              * Solo cuenta el flujo que entra y sale de la gaveta física. Las ventas con tarjeta no se suman al cajón porque se depositan directamente en la cuenta bancaria.
+              * Solo cuenta el efectivo que entra y sale de la gaveta física. Lo cobrado o devuelto con otros métodos no pasa por el cajón.
             </p>
           </div>
 
@@ -66,8 +66,9 @@ export const AuditFormulasGuide: React.FC<AuditFormulasGuideProps> = ({ details,
             </div>
             <div className="text-xs font-mono bg-bg-dark/70 p-2.5 rounded-lg border border-border-card text-neutral leading-relaxed">
               <div className="text-secondary font-bold mb-1">Cálculo comercial:</div>
-              <div>(+) Ventas Efectivo: <span className="text-emerald-600 font-bold">{details.kpis.cashSalesFormatted}</span></div>
-              <div>(+) Ventas Tarjeta: <span className="text-secondary font-bold">{details.kpis.cardSalesFormatted}</span></div>
+              {details.kpis.methodsFormatted.map((method) => (
+                <div key={method.code}>(+) Ventas {method.name}: <span className="text-secondary font-bold">{method.salesFormatted}</span></div>
+              ))}
               <div>(-) Devoluciones Totales: <span className="text-amber-600 font-bold">{details.kpis.totalRefundsFormatted}</span></div>
               <div className="border-t border-border-card/60 pt-1 mt-1 font-bold text-emerald-600 flex justify-between">
                 <span>(=) Total Ventas Netas:</span>
@@ -75,7 +76,7 @@ export const AuditFormulasGuide: React.FC<AuditFormulasGuideProps> = ({ details,
               </div>
             </div>
             <p className="text-xs text-neutral leading-tight">
-              * Facturación neta comercial que generó la tienda en este turno sumando todos los métodos de pago (Efectivo + Tarjeta) menos devoluciones.
+              * Facturación neta comercial que generó la tienda en este turno sumando todos los métodos de pago menos las devoluciones.
             </p>
           </div>
         </div>

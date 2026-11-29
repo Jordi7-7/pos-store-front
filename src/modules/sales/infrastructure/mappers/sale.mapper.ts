@@ -1,6 +1,7 @@
 import type { PaginatedSaleSummaryDTO, SaleDetailDTO, SaleDetailItemDTO } from '../dtos/sales.dto';
 import type { SaleSummaryEntity, SaleDetailEntity, SaleDetailItemEntity } from '../../domain/entities/sale.entity';
 import { SaleStatus } from '../../domain/enums';
+import { toRecordedPaymentMethod } from '@/shared/domain/enums/payments';
 
 export const toSaleSummaryEntity = (dto: PaginatedSaleSummaryDTO): SaleSummaryEntity => {
   const total = Number(dto.total || 0);
@@ -59,7 +60,8 @@ export const toSaleDetailEntity = (dto: SaleDetailDTO): SaleDetailEntity => {
     const amount = Number(p.amount || 0);
     return {
       id: p.id,
-      paymentMethod: p.paymentMethod,
+      ...toRecordedPaymentMethod(p),
+      referenceNumber: p.referenceNumber || undefined,
       amount,
     };
   });
@@ -72,6 +74,7 @@ export const toSaleDetailEntity = (dto: SaleDetailDTO): SaleDetailEntity => {
       createdAt: rDateObj,
       reason: r.reason || 'Sin motivo',
       totalRefunded: rTotal,
+      ...toRecordedPaymentMethod(r),
       items: (r.items || []).map((ri) => {
         const pRef = Number(ri.priceRefunded || 0);
         return {

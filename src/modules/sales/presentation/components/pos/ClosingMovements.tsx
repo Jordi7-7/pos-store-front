@@ -88,18 +88,16 @@ export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activ
           ) : (
             <div className="space-y-1.5">
               {activeSessionSales.map((sale) => {
-                const methodsStr = Array.from(new Set(sale.payments.map((p) => p.paymentMethod).filter(Boolean))).join('/') || sale.paymentMethod;
-
                 return (
                   <div
                     key={sale.id}
                     className="flex justify-between items-center text-xs border-b border-border-card/40 pb-1 last:border-b-0 last:pb-0 font-mono"
                   >
-                    <div className="flex items-center gap-1.5 truncate max-w-[280px]">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
                       <span className="text-neutral">[{sale.createdAtFormatted}]</span>
                       <span className="text-secondary font-semibold">{sale.invoiceNumber}</span>
                       <span className="text-xs px-1 py-0.2 rounded bg-bg-dark text-neutral border border-border-card">
-                        {methodsStr}
+                        {sale.paymentMethodsLabel}
                       </span>
                       {sale.status === SaleStatus.REFUNDED && (
                         <span className="text-xs px-1 rounded bg-rose-500/10 text-rose-500 font-sans font-bold">
@@ -189,6 +187,7 @@ export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activ
                     <div className="truncate max-w-[280px]">
                       <span className="text-neutral mr-1.5">[{refund.createdAtFormatted}]</span>
                       <span className="text-secondary font-sans">{refund.reason || 'Devolución de prendas'}</span>
+                      <span className="text-neutral ml-1.5">· {refund.paymentMethodName}</span>
                     </div>
                     <span className="font-bold text-amber-600">
                       {refund.totalRefundedFormatted}

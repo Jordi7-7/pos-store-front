@@ -10,7 +10,19 @@ import type {
 } from '../../domain/entities/cash-session.entity';
 
 import { CashSessionStatus, CashSessionDifferenceStatus } from '../../domain/enums';
-import { SaleStatus } from '@/shared/domain/enums/payments';
+import { PaymentMethod, SaleStatus, toRecordedPaymentMethod } from '@/shared/domain/enums/payments';
+
+/** Totales por método; un servidor anterior solo manda efectivo y tarjeta. */
+function toMethodTotals(kpis: CashSessionDetails['kpis']): SessionKPIsEntity['methods'] {
+  const raw = kpis.methods ?? [
+    { code: PaymentMethod.EFECTIVO, name: 'Efectivo', type: 'CASH', sales: kpis.cashSales, refunds: kpis.totalRefunds },
+    { code: PaymentMethod.TARJETA, name: 'Tarjeta', type: 'CARD', sales: kpis.cardSales, refunds: 0 },
+  ];
+  return raw.map((method) => {
+    const recorded = toRecordedPaymentMethod({ paymentMethod: method.code, paymentMethodName: method.name, paymentMethodType: method.type });
+    return { code: recorded.paymentMethod, name: recorded.paymentMethodName, type: recorded.paymentMethodType, sales: Number(method.sales || 0), refunds: Number(method.refunds || 0) };
+  });
+}
 
 /** Por debajo de esta diferencia (en la moneda de la tienda) el cuadre se considera exacto. */
 const EXACT_TOLERANCE = 0.05;
@@ -63,6 +75,9 @@ export const toCashSessionDetailsEntity = (
     cardSales: Number(dto.kpis.cardSales || 0),
     totalExpenses: Number(dto.kpis.totalExpenses || 0),
     totalRefunds: Number(dto.kpis.totalRefunds || 0),
+    // Un servidor anterior no distingue: todas las devoluciones salían en efectivo
+    cashRefunds: Number(dto.kpis.cashRefunds ?? dto.kpis.totalRefunds ?? 0),
+    methods: toMethodTotals(dto.kpis),
     salesCount: Number(dto.kpis.salesCount || 0),
     expensesCount: Number(dto.kpis.expensesCount || 0),
     refundsCount: Number(dto.kpis.refundsCount || 0),
@@ -105,7 +120,8 @@ export const toCashSessionDetailsEntity = (
 
     const payments = (sale.payments || []).map((p, idx) => ({
       id: p.id || `payment-${idx}`,
-      paymentMethod: p.paymentMethod,
+      ...toRecordedPaymentMethod(p),
+      referenceNumber: p.referenceNumber || undefined,
       amount: Number(p.amount || 0),
     }));
 
@@ -126,7 +142,6 @@ export const toCashSessionDetailsEntity = (
       itemsDiscountAmount: Number(sale.itemsDiscountAmount || 0),
       globalDiscountAmount: Number(sale.globalDiscountAmount || 0),
       total: Number(sale.total || 0),
-      paymentMethod: sale.payments?.[0]?.paymentMethod || sale.paymentMethod || 'EFECTIVO',
       payments,
       items,
     };
@@ -150,6 +165,7 @@ export const toCashSessionDetailsEntity = (
       quantity: Number(it.quantity || 0),
     })),
     totalRefunded: Number(ref.totalRefunded || 0),
+    ...toRecordedPaymentMethod(ref),
     createdAt: ref.createdAt,
     userName: ref.userName || ref.user?.name || 'Cajero',
     invoiceNumber: ref.sale?.invoiceNumber || 'Sin Folio',

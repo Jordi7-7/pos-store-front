@@ -22,6 +22,7 @@ export class SalesHttpRepository implements SalesRepository {
     if (query.startDate) params.set('startDate', query.startDate);
     if (query.endDate) params.set('endDate', query.endDate);
     if (query.branchId) params.set('branchId', query.branchId);
+    if (query.paymentMethod) params.set('paymentMethod', query.paymentMethod);
     params.set('page', String(query.page || 1));
     params.set('limit', String(query.limit || 10));
     const response = await apiClient.get<PaginatedSalesDTO>(`/sales/paginated?${params.toString()}`);

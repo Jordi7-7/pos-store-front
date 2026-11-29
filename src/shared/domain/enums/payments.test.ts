@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { PaymentMethod, toPaymentMethod } from './payments';
+import { toRecordedPaymentMethod } from './payments';
 
-describe('toPaymentMethod', () => {
-  it('reconoce los métodos válidos y usa efectivo para cualquier otra cosa', () => {
-    expect(toPaymentMethod('TARJETA')).toBe(PaymentMethod.TARJETA);
-    expect(toPaymentMethod('EFECTIVO')).toBe(PaymentMethod.EFECTIVO);
-    expect(toPaymentMethod(null)).toBe(PaymentMethod.EFECTIVO);
-    expect(toPaymentMethod('CHEQUE')).toBe(PaymentMethod.EFECTIVO);
+describe('método guardado en un pago', () => {
+  it('usa el nombre y el tipo que manda el servidor', () => {
+    expect(toRecordedPaymentMethod({ paymentMethod: 'DE_UNA', paymentMethodName: 'De Una', paymentMethodType: 'TRANSFER' })).toEqual({
+      paymentMethod: 'DE_UNA',
+      paymentMethodName: 'De Una',
+      paymentMethodType: 'TRANSFER',
+    });
+  });
+
+  it('con un servidor anterior los deduce del código, y sin código es efectivo', () => {
+    expect(toRecordedPaymentMethod({ paymentMethod: 'TARJETA' })).toMatchObject({ paymentMethodName: 'Tarjeta', paymentMethodType: 'CARD' });
+    expect(toRecordedPaymentMethod({})).toEqual({ paymentMethod: 'EFECTIVO', paymentMethodName: 'Efectivo', paymentMethodType: 'CASH' });
+    expect(toRecordedPaymentMethod({ paymentMethod: 'RARO', paymentMethodType: 'X' })).toMatchObject({ paymentMethodName: 'RARO', paymentMethodType: 'OTHER' });
   });
 });

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Globe, DollarSign, Clock, Building, Save, AlertCircle, Loader2, Link2, Image as ImageIcon, UploadCloud, Upload, Trash2, Palette, RotateCcw } from 'lucide-react';
+import { Globe, DollarSign, Clock, Building, Save, AlertCircle, Loader2, Link2, Image as ImageIcon, UploadCloud, Upload, Trash2, Palette, RotateCcw, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../auth/presentation/stores/useAuthStore';
 import { useFileUpload } from '@/modules/media';
@@ -7,6 +7,7 @@ import { useTenantSettings } from '../hooks/useTenantSettings';
 import type { CountryOption, CurrencyOption, TimezoneOption } from '../../domain/entities/tenant-settings.entity';
 import { getSavedTheme, saveTheme, DEFAULT_THEME, type TenantThemeColors } from '@/lib/themeManager';
 import { BranchesManagementTab } from '@/modules/branches';
+import { PaymentMethodsSettings } from '@/modules/payment-methods';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -35,7 +36,7 @@ export const TenantSettings: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { uploadFile } = useFileUpload();
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
-  const [activeTab, setActiveTab] = useState<'general' | 'branches'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'branches' | 'payments'>('general');
 
   // Theme Colors state
   const currentTenantId = useAuthStore((s) => s.tenant?.id ?? null);
@@ -149,10 +150,25 @@ export const TenantSettings: React.FC = () => {
           <Building className="w-3.5 h-3.5 text-indigo-400" />
           <span>Sucursales</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('payments')}
+          className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            activeTab === 'payments'
+              ? 'bg-neutral/10 text-secondary border-b-2 border-primary'
+              : 'text-neutral hover:text-secondary hover:bg-neutral/5'
+          }`}
+        >
+          <Wallet className="w-3.5 h-3.5 text-emerald-600" />
+          <span>Métodos de pago</span>
+        </button>
       </div>
 
       {activeTab === 'branches' ? (
         <BranchesManagementTab />
+      ) : activeTab === 'payments' ? (
+        <PaymentMethodsSettings />
       ) : (
       <Card className="border border-border-card shadow-sm">
         <CardContent>

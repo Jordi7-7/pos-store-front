@@ -16,6 +16,13 @@ const list = (value: unknown): string => (Array.isArray(value) ? value.map(Strin
  * `INVALID_REFERENCE`, `INVALID_MEDIA_URL`): explican un caso concreto que ningún texto fijo puede resumir.
  */
 export const ERROR_MESSAGES: Readonly<Record<string, Entry>> = {
+  // Métodos de pago
+  PAYMENT_METHOD_NOT_FOUND: 'Ese método de pago no existe en la tienda. Actualiza la página y elige otro.',
+  PAYMENT_METHOD_NAME_TAKEN: 'Ya hay un método de pago con ese nombre.',
+  PAYMENT_METHOD_INACTIVE: 'Ese método de pago está desactivado. Elige otro.',
+  PAYMENT_METHOD_LOCKED: 'El efectivo no se puede desactivar ni exigir referencia.',
+  PAYMENT_METHOD_ORDER_STALE: 'La lista de métodos cambió mientras la ordenabas. Recárgala y vuelve a intentarlo.',
+  PAYMENT_REFERENCE_REQUIRED: 'Escribe el número de referencia del pago.',
   // Del cliente
   [CLIENT_ERROR_CODES.NETWORK_ERROR]: 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.',
   [CLIENT_ERROR_CODES.INVALID_RESPONSE]: 'El servidor respondió algo inesperado. Inténtalo de nuevo.',

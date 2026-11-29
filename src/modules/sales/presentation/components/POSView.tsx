@@ -11,6 +11,7 @@ import { usePOSHotkeys } from '../hooks/usePOSHotkeys';
 import { usePOSClock } from '../hooks/pos/usePOSClock';
 import { usePOSCustomer } from '../hooks/pos/usePOSCustomer';
 import { usePOSPayments } from '../hooks/pos/usePOSPayments';
+import { usePaymentMethods } from '@/modules/payment-methods';
 import { usePOSSale } from '../hooks/pos/usePOSSale';
 import { usePOSShift } from '../hooks/pos/usePOSShift';
 
@@ -47,7 +48,8 @@ export const POSView: React.FC<POSViewProps> = ({ activeSession: externalActiveS
   const { currentTime, shiftDuration } = usePOSClock(shift.activeSession?.openedAt, timezone);
   const cart = usePOSCart();
   const { customers, selectedCustomerId, setSelectedCustomerId } = usePOSCustomer();
-  const payments = usePOSPayments(cart.cartTotal);
+  const { methods: paymentMethods } = usePaymentMethods();
+  const payments = usePOSPayments(cart.cartTotal, paymentMethods);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -150,8 +152,14 @@ export const POSView: React.FC<POSViewProps> = ({ activeSession: externalActiveS
           addedPayments={payments.addedPayments}
           amountPaid={payments.amountPaid}
           remaining={payments.remaining}
+          methods={payments.methods}
           selectedMethod={payments.selectedMethod}
           onSelectMethod={payments.setSelectedMethod}
+          referenceText={payments.referenceText}
+          onChangeReferenceText={payments.setReferenceText}
+          referenceInputRef={payments.referenceInputRef}
+          change={payments.change}
+          nonCashExcess={payments.nonCashExcess}
           customAmountText={payments.customAmountText}
           onChangeCustomAmountText={payments.setCustomAmountText}
           onAddPayment={payments.handleAddPayment}

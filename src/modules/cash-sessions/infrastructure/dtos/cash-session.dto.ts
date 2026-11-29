@@ -1,5 +1,5 @@
 import { CashSessionStatus } from '../../domain/enums';
-import { SaleStatus, PaymentMethod } from '@/shared/domain/enums/payments';
+import { SaleStatus } from '@/shared/domain/enums/payments';
 
 export interface ProductAttributeValue {
   id?: string;
@@ -41,7 +41,9 @@ export interface SessionSaleItem {
 export interface SessionSalePayment {
   id: string;
   saleId?: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod: string;
+  paymentMethodName?: string;
+  paymentMethodType?: string;
   amount: number;
   referenceNumber?: string | null;
 }
@@ -57,7 +59,7 @@ export interface SessionSale {
   globalDiscountAmount?: number;
   discountType?: string | null;
   discountRate?: number | null;
-  paymentMethod: PaymentMethod;
+  paymentMethod?: string;
   status: SaleStatus;
   createdAt: string;
   updatedAt?: string;
@@ -111,6 +113,9 @@ export interface SessionRefund {
   saleId?: string;
   cashSessionId?: string;
   totalRefunded: number;
+  paymentMethod?: string;
+  paymentMethodName?: string;
+  paymentMethodType?: string;
   reason: string;
   createdAt: string;
   updatedAt?: string;
@@ -154,6 +159,8 @@ export interface SessionKPIs {
   cardSales: number;
   totalExpenses: number;
   totalRefunds: number;
+  cashRefunds?: number;
+  methods?: { code: string; name: string; type: string; sales: number; refunds: number }[];
   salesCount: number;
   expensesCount: number;
   refundsCount: number;

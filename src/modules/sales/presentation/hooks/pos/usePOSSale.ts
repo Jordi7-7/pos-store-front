@@ -9,7 +9,7 @@ import { getErrorMessage } from '@/shared/presentation/formatting/error-messages
 import type { ActiveCashSessionEntity } from '@/modules/cash-sessions/domain/entities/cash-session.entity';
 import { CheckoutError } from '../../../application/use-cases/checkout';
 import type { CartItem } from '../../../domain/entities/cart-item';
-import { PaymentMethod } from '../../../domain/enums';
+import { exceedsWithoutCash } from '../../../domain/rules/payment-entry';
 import type { TicketSaleData } from '../../../../printing/domain/entities/ticket';
 import { ticketPrinter } from '@/modules/printing/infrastructure/dependencies';
 import { useProcessSale } from '../useSalesMutations';
@@ -69,6 +69,11 @@ export function usePOSSale(options: Options) {
       toast.warning('El carrito de compras está vacío.');
       return;
     }
+    // F12 no pasa por el botón desactivado
+    if (exceedsWithoutCash(totals.cartTotal, payments)) {
+      toast.warning('Los pagos sin efectivo superan el total: quítalos y vuelve a agregarlos.');
+      return;
+    }
 
     try {
       const { receipt, change } = await processSale({
@@ -77,7 +82,7 @@ export function usePOSSale(options: Options) {
         customerId: selectedCustomerId || undefined,
         lines: cart,
         globalDiscount: { type: globalDiscount.type, rate: globalDiscount.rate, amount: totals.globalDiscountAmount || 0 },
-        payments,
+        payments: payments.map(({ paymentMethod, amount, referenceNumber }) => ({ paymentMethod, amount, ...(referenceNumber ? { referenceNumber } : {}) })),
       });
 
       if (change > 0) toast.info(`Cambio a entregar al cliente: ${formatMoney(change)}`, { duration: 8000 });
@@ -99,7 +104,6 @@ export function usePOSSale(options: Options) {
           price: item.price,
           discountAmount: item.discountAmount || 0,
         })),
-        paymentMethod: payments[0]?.paymentMethod || PaymentMethod.EFECTIVO,
         subtotal: totals.grossSubtotal,
         itemsDiscountAmount: totals.totalItemDiscounts,
         globalDiscountAmount: totals.globalDiscountAmount,

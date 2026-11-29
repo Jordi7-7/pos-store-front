@@ -1,7 +1,6 @@
 import type { ClosingTicketData } from '@/modules/printing/domain/entities/ticket';
 import type { CashSessionDetailsEntity } from '../entities/cash-session.entity';
 import { CashSessionStatus } from '../enums';
-import { PaymentMethod } from '@/shared/domain/enums/payments';
 
 /** Datos del corte Z de un turno, a partir de su resumen. Solo reordena lo que el servidor calculó. */
 export function buildClosingTicketData(details: CashSessionDetailsEntity): ClosingTicketData {
@@ -41,26 +40,20 @@ export function buildClosingTicketData(details: CashSessionDetailsEntity): Closi
     discountsTotal: discountsTotal > 0 ? discountsTotal : undefined,
     expensesTotal: kpis.totalExpenses,
     refundsTotal: kpis.totalRefunds > 0 ? kpis.totalRefunds : undefined,
+    cashRefundsTotal: kpis.cashRefunds,
     cashSales: kpis.cashSales,
-    cardSales: kpis.cardSales,
+    methodSales: kpis.methods.map((method) => ({ name: method.name, type: method.type, amount: method.sales })),
     salesCount: kpis.salesCount || details.sales.length,
     totalPieces: productsList.reduce((acc, product) => acc + product.quantity, 0),
     cashRegisterName: session.cashRegisterName,
     expensesList: details.expenses.map((expense) => ({ description: expense.description, amount: expense.amount, createdAt: expense.createdAt })),
     productsList,
-    paymentsBreakdown: {
-      [PaymentMethod.EFECTIVO]: kpis.cashSales,
-      [PaymentMethod.TARJETA]: kpis.cardSales,
-    },
     refundsList: details.refunds.map((refund) => ({ id: refund.id, reason: refund.reason, items: refund.items })),
     salesList: details.sales.map((sale) => ({
       invoiceNumber: sale.invoiceNumber,
       createdAt: sale.createdAt,
       total: sale.total,
-      paymentMethods:
-        sale.payments.length > 0
-          ? sale.payments.map((payment) => payment.paymentMethod || PaymentMethod.EFECTIVO)
-          : [sale.paymentMethod || PaymentMethod.EFECTIVO],
+      paymentMethods: sale.payments.map((payment) => payment.paymentMethodName),
     })),
     userName: session.openedByName,
     branchName: session.branchName,

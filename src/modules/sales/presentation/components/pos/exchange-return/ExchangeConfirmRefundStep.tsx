@@ -4,6 +4,7 @@ import type { SaleItemRow } from './exchange-return.types';
 import { formatMoney } from './exchange-return.types';
 import { refundAmount } from '../../../../domain/rules/exchange-rules';
 import type { SaleDetailEntity } from '../../../../domain/entities/sale.entity';
+import { isCash, PaymentMethodPicker, type PaymentMethodEntity } from '@/modules/payment-methods';
 
 interface ExchangeConfirmRefundStepProps {
   foundSale: SaleDetailEntity;
@@ -14,6 +15,9 @@ interface ExchangeConfirmRefundStepProps {
   onChangeReason: (val: string) => void;
   onConfirmRefund: () => void;
   isProcessing: boolean;
+  methods: PaymentMethodEntity[];
+  selectedMethod: PaymentMethodEntity | undefined;
+  onSelectMethod: (code: string) => void;
 }
 
 export const ExchangeConfirmRefundStep: React.FC<ExchangeConfirmRefundStepProps> = ({
@@ -25,6 +29,9 @@ export const ExchangeConfirmRefundStep: React.FC<ExchangeConfirmRefundStepProps>
   onChangeReason,
   onConfirmRefund,
   isProcessing,
+  methods,
+  selectedMethod,
+  onSelectMethod,
 }) => {
   return (
     <div className="flex flex-col gap-3">
@@ -58,6 +65,12 @@ export const ExchangeConfirmRefundStep: React.FC<ExchangeConfirmRefundStepProps>
       <div className="rounded-xl bg-rose-500/15 border border-rose-500/25 px-4 py-3 flex items-center justify-between">
         <p className="text-sm font-semibold text-rose-400">Total a devolver</p>
         <p className="text-xl font-bold text-rose-500">{formatMoney(totalToReturn)}</p>
+      </div>
+
+      <div>
+        <p className="text-xs text-muted-foreground font-semibold mb-1.5">¿Cómo devuelves el dinero?</p>
+        <PaymentMethodPicker methods={methods} selectedCode={selectedMethod?.code} onSelect={onSelectMethod} label="¿Cómo devuelves el dinero?" />
+        {selectedMethod && !isCash(selectedMethod) && <p className="mt-1.5 text-xs text-muted-foreground">No sale dinero de la caja.</p>}
       </div>
 
       {/* Reason input */}

@@ -40,6 +40,8 @@ export type SessionKPIsVM = SessionKPIsEntity & {
   cardSalesFormatted: string;
   totalExpensesFormatted: string;
   totalRefundsFormatted: string;
+  cashRefundsFormatted: string;
+  methodsFormatted: { code: string; name: string; salesFormatted: string; refundsFormatted: string }[];
   expensesLabel: string;
   refundsLabel: string;
 };
@@ -123,6 +125,8 @@ export function toCashSessionDetailsVM(entity: CashSessionDetailsEntity, fmt: Fo
       cardSalesFormatted: fmt.money(kpis.cardSales),
       totalExpensesFormatted: `-${fmt.money(kpis.totalExpenses)}`,
       totalRefundsFormatted: `-${fmt.money(kpis.totalRefunds)}`,
+      cashRefundsFormatted: `-${fmt.money(kpis.cashRefunds)}`,
+      methodsFormatted: kpis.methods.map((method) => ({ code: method.code, name: method.name, salesFormatted: fmt.money(method.sales), refundsFormatted: fmt.money(method.refunds) })),
       expensesLabel: plural(kpis.expensesCount, 'salida', 'salidas'),
       refundsLabel: plural(kpis.refundsCount, 'reembolso', 'reembolsos'),
     },
@@ -135,7 +139,7 @@ export function toCashSessionDetailsVM(entity: CashSessionDetailsEntity, fmt: Fo
       subtotalFormatted: fmt.money(sale.subtotal),
       discountAmountFormatted: fmt.money(sale.discountAmount),
       totalFormatted: fmt.money(sale.total),
-      paymentMethodsLabel: sale.payments.map((p) => p.paymentMethod).join('/') || sale.paymentMethod || 'EFECTIVO',
+      paymentMethodsLabel: [...new Set(sale.payments.map((p) => p.paymentMethodName))].join(' / ') || 'Efectivo',
     })),
     expenses: entity.expenses.map((expense) => ({
       ...expense,

@@ -27,7 +27,6 @@ export function useAuditReprint(details: CashSessionDetailsVM | null, entity: Ca
         price: item.price,
         discountAmount: item.discountAmount,
       })),
-      paymentMethod: sale.paymentMethod,
       subtotal: sale.subtotal,
       itemsDiscountAmount: sale.itemsDiscountAmount,
       globalDiscountAmount: sale.globalDiscountAmount,

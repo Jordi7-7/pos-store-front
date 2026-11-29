@@ -11,9 +11,13 @@ export interface ProductSummaryItem {
 export interface ClosingSummary {
   openingBalance: number;
   cashSales: number;
-  cardSales: number;
+  /** Lo cobrado y devuelto con cada método. */
+  methods: CashSessionDetailsEntity['kpis']['methods'];
   expensesTotal: number;
+  /** Todo lo devuelto. */
   refundsTotal: number;
+  /** Lo devuelto en efectivo: lo único que sale de la caja. */
+  cashRefunds: number;
   netSales: number;
   /** Efectivo que debería haber en el cajón. */
   expectedCash: number;
@@ -50,9 +54,9 @@ export function buildClosingSummary(details: CashSessionDetailsEntity | null, fa
 
   const openingBalance = session?.openingBalance ?? fallbackOpeningBalance;
   const cashSales = kpis?.cashSales ?? 0;
-  const cardSales = kpis?.cardSales ?? 0;
   const expensesTotal = kpis?.totalExpenses ?? 0;
   const refundsTotal = kpis?.totalRefunds ?? 0;
+  const cashRefunds = kpis?.cashRefunds ?? 0;
   const netSales = kpis?.netSales ?? 0;
   const salesCount = kpis?.salesCount ?? sales.length;
   const productsSummary = summarizeProducts(sales);
@@ -60,11 +64,12 @@ export function buildClosingSummary(details: CashSessionDetailsEntity | null, fa
   return {
     openingBalance,
     cashSales,
-    cardSales,
+    methods: kpis?.methods ?? [],
     expensesTotal,
     refundsTotal,
+    cashRefunds,
     netSales,
-    expectedCash: session?.expectedBalance ?? expectedCashBalance({ openingBalance, cashSales, expenses: expensesTotal, refunds: refundsTotal }),
+    expectedCash: session?.expectedBalance ?? expectedCashBalance({ openingBalance, cashSales, expenses: expensesTotal, refunds: cashRefunds }),
     salesCount,
     avgTicket: salesCount > 0 ? netSales / salesCount : 0,
     productsSummary,

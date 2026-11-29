@@ -74,6 +74,7 @@ export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrint
                   <TableHead className="py-3 px-4">Cliente</TableHead>
                   <TableHead className="py-3 px-4 text-center">Items</TableHead>
                   <TableHead className="py-3 px-4 text-center">Estado</TableHead>
+                  <TableHead className="py-3 px-4">Pago</TableHead>
                   <TableHead className="py-3 px-4 text-right">Total Cobrado</TableHead>
                   <TableHead className="py-3 px-4 text-center">Acciones</TableHead>
                 </TableRow>
@@ -115,6 +116,7 @@ export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrint
                         {sale.statusLabel}
                       </span>
                     </TableCell>
+                    <TableCell className="py-3 px-4 text-secondary">{sale.paymentMethodsLabel}</TableCell>
                     <TableCell className="py-3 px-4 text-right font-mono font-bold text-sm text-secondary">
                       {sale.totalFormatted}
                     </TableCell>
@@ -195,6 +197,7 @@ export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrint
                   <TableHead className="py-3 px-4">Hora</TableHead>
                   <TableHead className="py-3 px-4">Procesado por</TableHead>
                   <TableHead className="py-3 px-4">Folio de Venta Afectada</TableHead>
+                  <TableHead className="py-3 px-4">Devuelto por</TableHead>
                   <TableHead className="py-3 px-4 text-right">
                     Monto Reembolsado
                   </TableHead>
@@ -221,6 +224,7 @@ export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrint
                     <TableCell className="py-3 px-4 font-mono font-bold text-primary">
                       {ref.invoiceNumber}
                     </TableCell>
+                    <TableCell className="py-3 px-4 text-secondary">{ref.paymentMethodName}</TableCell>
                     <TableCell className="py-3 px-4 text-right font-mono font-bold text-sm text-amber-600">
                       {ref.totalRefundedFormatted}
                     </TableCell>

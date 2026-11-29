@@ -1,5 +1,5 @@
 import { CashSessionStatus, CashSessionDifferenceStatus } from '../enums';
-import { PaymentMethod, SaleStatus } from '@/shared/domain/enums/payments';
+import { SaleStatus, type PaymentMethodType, type RecordedPaymentMethod } from '@/shared/domain/enums/payments';
 
 /**
  * Entidades del turno de caja: solo datos del negocio (números, fechas ISO, enums). Cómo se
@@ -28,6 +28,15 @@ export interface CashSessionHeaderEntity {
   totalSales: number;
 }
 
+/** Lo cobrado y lo devuelto con un método en el turno. */
+export interface SessionMethodTotal {
+  code: string;
+  name: string;
+  type: PaymentMethodType;
+  sales: number;
+  refunds: number;
+}
+
 export interface SessionKPIsEntity {
   grossSales: number;
   netSales: number;
@@ -35,6 +44,9 @@ export interface SessionKPIsEntity {
   cardSales: number;
   totalExpenses: number;
   totalRefunds: number;
+  /** Lo devuelto en efectivo: lo único que sale de la caja. */
+  cashRefunds: number;
+  methods: SessionMethodTotal[];
   salesCount: number;
   expensesCount: number;
   refundsCount: number;
@@ -58,9 +70,9 @@ export interface CashSessionSaleItemEntity {
   total: number;
 }
 
-export interface CashSessionSalePaymentEntity {
+export interface CashSessionSalePaymentEntity extends RecordedPaymentMethod {
   id: string;
-  paymentMethod: string;
+  referenceNumber?: string;
   amount: number;
 }
 
@@ -78,7 +90,6 @@ export interface CashSessionSaleEntity {
   itemsDiscountAmount: number;
   globalDiscountAmount: number;
   total: number;
-  paymentMethod: PaymentMethod;
   payments: CashSessionSalePaymentEntity[];
   items: CashSessionSaleItemEntity[];
 }
@@ -98,7 +109,8 @@ export interface CashSessionRefundItemEntity {
   quantity: number;
 }
 
-export interface CashSessionRefundEntity {
+/** Una devolución; el método es por donde se devolvió el dinero. */
+export interface CashSessionRefundEntity extends RecordedPaymentMethod {
   id: string;
   reason: string;
   items: CashSessionRefundItemEntity[];

@@ -1,24 +1,18 @@
 import type { ActiveCashSessionEntity } from '@/modules/cash-sessions/domain/entities/cash-session.entity';
 import React from 'react';
 import {
-  Banknote,
-  CreditCard,
   Trash2,
   Check,
   Loader2,
 } from 'lucide-react';
-import { PaymentMethod } from '../../../domain/enums';
+import { PaymentMethodIcon, PaymentMethodPicker, PaymentReferenceInput, type PaymentMethodEntity } from '@/modules/payment-methods';
+import type { AddedPayment } from '../../../domain/rules/payment-entry';
 import { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxEmpty, ComboboxTrigger } from '@/components/ui/combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { CustomerVM } from '@/modules/customers';
 import type { CartItem } from '../../../domain/entities/cart-item';
 import { formatMoney } from '@/modules/auth/presentation/hooks/useSession';
-
-interface AddedPayment {
-  paymentMethod: PaymentMethod;
-  amount: number;
-}
 
 interface POSPaymentPanelProps {
   customers: CustomerVM[];
@@ -35,8 +29,16 @@ interface POSPaymentPanelProps {
   addedPayments: AddedPayment[];
   amountPaid: number;
   remaining: number;
-  selectedMethod: PaymentMethod;
-  onSelectMethod: (method: PaymentMethod) => void;
+  methods: PaymentMethodEntity[];
+  selectedMethod: PaymentMethodEntity | undefined;
+  onSelectMethod: (code: string) => void;
+  referenceText: string;
+  onChangeReferenceText: (text: string) => void;
+  referenceInputRef: React.RefObject<HTMLInputElement | null>;
+  /** Cambio a entregar (solo sale del efectivo). */
+  change: number;
+  /** Lo cobrado sin efectivo supera el total: no se puede completar. */
+  nonCashExcess: boolean;
   customAmountText: string;
   onChangeCustomAmountText: (text: string) => void;
   onAddPayment: () => void;
@@ -63,8 +65,14 @@ export const POSPaymentPanel: React.FC<POSPaymentPanelProps> = ({
   addedPayments,
   amountPaid,
   remaining,
+  methods,
   selectedMethod,
   onSelectMethod,
+  referenceText,
+  onChangeReferenceText,
+  referenceInputRef,
+  change,
+  nonCashExcess,
   customAmountText,
   onChangeCustomAmountText,
   onAddPayment,
@@ -75,32 +83,6 @@ export const POSPaymentPanel: React.FC<POSPaymentPanelProps> = ({
   activeSession,
   paymentAmountInputRef,
 }) => {
-  const getMethodDetails = (method: PaymentMethod) => {
-    switch (method) {
-      case PaymentMethod.EFECTIVO:
-        return {
-          label: 'Efectivo',
-          sub: 'Cash',
-          icon: Banknote,
-          colorClass: 'text-emerald-500 bg-emerald-500/10',
-        };
-      case PaymentMethod.TARJETA:
-        return {
-          label: 'Tarjeta',
-          sub: 'Card',
-          icon: CreditCard,
-          colorClass: 'text-blue-500 bg-blue-500/10',
-        };
-      default:
-        return {
-          label: method,
-          sub: 'Payment',
-          icon: Banknote,
-          colorClass: 'text-neutral bg-neutral/10',
-        };
-    }
-  };
-
   const totalItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -265,32 +247,8 @@ export const POSPaymentPanel: React.FC<POSPaymentPanelProps> = ({
             </div>
 
             {/* Método de pago: un clic, sin desplegable */}
-            <div role="radiogroup" aria-label="Método de pago" className="grid grid-cols-2 gap-2">
-              {Object.values(PaymentMethod).map((method) => {
-                const details = getMethodDetails(method);
-                const Icon = details.icon;
-                const active = selectedMethod === method;
-                return (
-                  <button
-                    key={method}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => onSelectMethod(method)}
-                    className={`h-10 rounded-lg border-2 text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
-                      active
-                        ? 'border-primary bg-primary/10 text-secondary shadow-xs'
-                        : 'border-border-card bg-bg-dark/40 text-neutral hover:text-secondary hover:border-primary/40'
-                    }`}
-                  >
-                    <span className={`p-1 rounded ${details.colorClass}`}>
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    {details.label}
-                  </button>
-                );
-              })}
-            </div>
+            <PaymentMethodPicker methods={methods} selectedCode={selectedMethod?.code} onSelect={onSelectMethod} label="Método de pago" />
+            <PaymentReferenceInput method={selectedMethod} value={referenceText} onChange={onChangeReferenceText} inputRef={referenceInputRef} />
 
             {/* Monto recibido y Agregar */}
             <form
@@ -346,20 +304,17 @@ export const POSPaymentPanel: React.FC<POSPaymentPanelProps> = ({
                 </div>
                 <div className="max-h-20 space-y-1 overflow-y-auto pr-1">
                   {addedPayments.map((p, idx) => {
-                    const details = getMethodDetails(p.paymentMethod);
-                    const Icon = details.icon;
                     return (
                       <div
                         key={idx}
                         className="flex items-center justify-between py-1 px-2 bg-bg-dark/40 border border-border-card/50 rounded-lg text-xs"
                       >
                         <div className="flex items-center gap-1.5">
-                          <div className={`p-0.5 rounded ${details.colorClass}`}>
-                            <Icon className="w-3 h-3" />
-                          </div>
+                          <PaymentMethodIcon type={p.type} className="w-3 h-3" />
                           <span className="font-semibold text-xs text-secondary">
-                            {details.label}
+                            {p.name}
                           </span>
+                          {p.referenceNumber && <span className="text-xs text-neutral font-mono">Ref. {p.referenceNumber}</span>}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-secondary font-mono text-xs">
@@ -381,7 +336,12 @@ export const POSPaymentPanel: React.FC<POSPaymentPanelProps> = ({
             )}
 
             {/* Cash change helper */}
-            {amountPaid > cartTotal && (
+            {nonCashExcess && (
+              <p role="alert" className="rounded-xl border-2 border-rose-500/30 bg-rose-500/10 p-2.5 text-xs font-semibold text-rose-600">
+                Los pagos sin efectivo superan el total. Quítalos y vuelve a agregarlos.
+              </p>
+            )}
+            {!nonCashExcess && change > 0 && (
               <div className="p-2.5 bg-emerald-500/10 border-2 border-emerald-500/30 text-emerald-400 rounded-xl flex justify-between items-center animate-fade-in shadow-xs">
                 <div>
  <span className="text-xs font-black block">
@@ -390,7 +350,7 @@ export const POSPaymentPanel: React.FC<POSPaymentPanelProps> = ({
                   <span className="text-xs opacity-80 block">Entregar al cliente</span>
                 </div>
                 <span className="text-2xl font-mono font-black tracking-tight text-emerald-400">
-                  {formatMoney(amountPaid - cartTotal)}
+                  {formatMoney(change)}
                 </span>
               </div>
             )}
@@ -403,7 +363,7 @@ export const POSPaymentPanel: React.FC<POSPaymentPanelProps> = ({
         <button
           type="button"
           onClick={onCompletePayment}
-          disabled={!activeSession || cart.length === 0 || isProcessing || amountPaid < cartTotal}
+          disabled={!activeSession || cart.length === 0 || isProcessing || amountPaid < cartTotal || nonCashExcess}
           className="w-full h-12 bg-primary hover:bg-primary-hover disabled:bg-neutral/20 disabled:text-neutral/60 text-white text-sm font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
         >
           {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}

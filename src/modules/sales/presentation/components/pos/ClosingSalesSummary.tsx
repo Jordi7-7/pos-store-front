@@ -8,7 +8,7 @@ interface ClosingSalesSummaryProps {
   summary: ClosingSummary;
 }
 
-export const ClosingSalesSummary: React.FC<ClosingSalesSummaryProps> = ({ summary: { cashSales, cardSales, refundsTotal, netSales, salesCount, avgTicket, totalPieces } }) => {
+export const ClosingSalesSummary: React.FC<ClosingSalesSummaryProps> = ({ summary: { methods, refundsTotal, netSales, salesCount, avgTicket, totalPieces } }) => {
   return (
     <div className="bg-bg-dark/60 border border-border-card p-3 rounded-xl space-y-2 flex flex-col justify-between">
       <div>
@@ -33,14 +33,12 @@ export const ClosingSalesSummary: React.FC<ClosingSalesSummaryProps> = ({ summar
             <span>Ticket Promedio:</span>
             <span className="text-secondary font-semibold">{formatMoney(avgTicket)}</span>
           </div>
-          <div className="flex justify-between text-emerald-600">
-            <span>Ventas Efectivo:</span>
-            <span className="font-semibold">{formatMoney(cashSales)}</span>
-          </div>
-          <div className="flex justify-between text-blue-500">
-            <span>Ventas Tarjeta/Dig:</span>
-            <span className="font-semibold">{formatMoney(cardSales)}</span>
-          </div>
+          {methods.map((method) => (
+            <div key={method.code} className="flex justify-between gap-2 text-secondary">
+              <span className="truncate">Ventas {method.name}:</span>
+              <span className="font-semibold">{formatMoney(method.sales)}</span>
+            </div>
+          ))}
           {refundsTotal > 0 && (
             <div className="flex justify-between text-amber-600">
               <span>(-) Devoluciones:</span>

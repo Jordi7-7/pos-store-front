@@ -1,5 +1,3 @@
-import { PaymentMethod } from '../../domain/enums';
-
 export interface SaleItemDTO {
   variantId: string;
   quantity: number;
@@ -11,7 +9,10 @@ export interface SaleItemDTO {
 
 export interface SalePaymentDTO {
   id?: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod: string;
+  paymentMethodName?: string;
+  paymentMethodType?: string;
+  referenceNumber?: string | null;
   amount: number;
 }
 
@@ -51,6 +52,9 @@ export interface SaleRefundDTO {
   createdAt: string;
   reason: string;
   totalRefunded: number;
+  paymentMethod?: string;
+  paymentMethodName?: string;
+  paymentMethodType?: string;
   items: Array<{
     id: string;
     variantId: string;

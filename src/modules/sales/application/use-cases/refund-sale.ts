@@ -16,6 +16,8 @@ export interface RefundSaleCommand {
   reason: string;
   defaultReason: string;
   items: Array<{ variantId: string; saleItemId?: string; quantity: number }>;
+  /** Con qué método se devuelve el dinero; sin él, efectivo. */
+  paymentMethod?: string;
 }
 
 /** Devolver productos de una venta. Ignora las líneas con cantidad 0 y exige al menos una. */
@@ -32,6 +34,7 @@ export class RefundSale {
       cashSessionId: command.cashSessionId,
       reason: command.reason.trim() || command.defaultReason,
       items,
+      ...(command.paymentMethod ? { paymentMethod: command.paymentMethod } : {}),
     };
     await this.repository.processRefund(request);
   }

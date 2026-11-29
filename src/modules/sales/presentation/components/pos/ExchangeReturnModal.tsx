@@ -81,6 +81,14 @@ export function ExchangeReturnModal({
     handleUpdateNewItemDiscount,
     totalNewItems,
     exchangeDiff,
+    refundMethods,
+    refundMethod,
+    setRefundCode,
+    exchangeMethods,
+    exchangeMethod,
+    selectExchangeMethod,
+    referenceText,
+    setReferenceText,
     handleSearch,
     handleConfirmRefund,
     handleConfirmExchange,
@@ -183,6 +191,9 @@ export function ExchangeReturnModal({
               reason={reason}
               onChangeReason={setReason}
               onConfirmRefund={handleConfirmRefund}
+              methods={refundMethods}
+              selectedMethod={refundMethod}
+              onSelectMethod={setRefundCode}
               isProcessing={isProcessing}
             />
           )}
@@ -206,6 +217,11 @@ export function ExchangeReturnModal({
               reason={reason}
               onChangeReason={setReason}
               onConfirmExchange={handleConfirmExchange}
+              methods={exchangeMethods}
+              selectedMethod={exchangeMethod}
+              onSelectMethod={selectExchangeMethod}
+              referenceText={referenceText}
+              onChangeReferenceText={setReferenceText}
               isProcessing={isProcessing}
             />
           )}

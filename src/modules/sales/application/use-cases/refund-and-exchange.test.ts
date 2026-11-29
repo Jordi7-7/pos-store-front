@@ -22,6 +22,12 @@ describe('RefundSale', () => {
     expect(processRefund.mock.calls[0]?.[0].reason).toBe('Talla');
   });
 
+  it('envía el método por el que se devuelve el dinero', async () => {
+    const { processRefund, useCase } = setup();
+    await useCase.execute({ ...base, paymentMethod: 'TARJETA' });
+    expect(processRefund.mock.calls[0]?.[0].paymentMethod).toBe('TARJETA');
+  });
+
   it('sin cantidades no llama al servidor', async () => {
     const { processRefund, useCase } = setup();
     await expect(useCase.execute({ ...base, items: [{ variantId: 'v', quantity: 0 }] })).rejects.toBeInstanceOf(RefundSaleError);
@@ -34,6 +40,7 @@ describe('ExchangeProducts', () => {
     branchId: 'b', cashSessionId: 'c', saleId: 's', customerId: 'cust', reason: '',
     returned: [{ variantId: 'v1', quantity: 1 }],
     newLines: [{ variantId: 'n1', quantity: 2, price: 20, discountAmount: 5 }],
+    method: { code: 'EFECTIVO', name: 'Efectivo', requiresReference: false },
   };
   const setup = () => {
     const refund = { execute: vi.fn(async () => undefined) };
@@ -41,11 +48,25 @@ describe('ExchangeProducts', () => {
     return { refund, checkout, useCase: new ExchangeProducts(refund, checkout) };
   };
 
-  it('devuelve lo anterior y cobra lo nuevo en efectivo por su total (con descuentos), al mismo cliente', async () => {
+  it('devuelve lo anterior y cobra lo nuevo por su total (con descuentos), al mismo cliente', async () => {
     const { refund, checkout, useCase } = setup();
     expect(await useCase.execute(command)).toEqual({ newItemsTotal: 30 });
     expect(refund.execute).toHaveBeenCalledWith(expect.objectContaining({ saleId: 's', defaultReason: 'Cambio de prenda', items: command.returned }));
     expect(checkout.execute).toHaveBeenCalledWith(expect.objectContaining({ customerId: 'cust', payments: [{ paymentMethod: 'EFECTIVO', amount: 30 }] }));
+  });
+
+  it('devuelve y cobra con el mismo método, así solo se mueve la diferencia', async () => {
+    const { refund, checkout, useCase } = setup();
+    await useCase.execute({ ...command, method: { code: 'BANCO', name: 'Banco', requiresReference: true }, referenceNumber: ' 55 ' });
+    expect(refund.execute).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'BANCO' }));
+    expect(checkout.execute).toHaveBeenCalledWith(expect.objectContaining({ payments: [{ paymentMethod: 'BANCO', amount: 30, referenceNumber: '55' }] }));
+  });
+
+  it('si falta la referencia obligatoria no devuelve ni cobra nada', async () => {
+    const { refund, checkout, useCase } = setup();
+    await expect(useCase.execute({ ...command, method: { code: 'BANCO', name: 'Banco', requiresReference: true }, referenceNumber: '  ' })).rejects.toMatchObject({ code: 'REFERENCE_REQUIRED' });
+    expect(refund.execute).not.toHaveBeenCalled();
+    expect(checkout.execute).not.toHaveBeenCalled();
   });
 
   it('sin productos nuevos no devuelve nada', async () => {

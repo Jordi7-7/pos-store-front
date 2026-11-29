@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@/shared/domain/enums/payments';
+import type { PaymentMethodType } from '@/shared/domain/enums/payments';
 
 /** Datos de un ticket de venta: lo que se imprime, sin importar cómo se dibuje. */
 export interface TicketSaleItem {
@@ -19,7 +19,6 @@ export interface TicketSaleData {
   clientName: string;
   clientIdentity?: string;
   items: TicketSaleItem[];
-  paymentMethod: PaymentMethod;
   subtotal?: number;
   itemsDiscountAmount?: number;
   globalDiscountAmount?: number;
@@ -46,9 +45,13 @@ export interface ClosingTicketData {
   salesSubtotal?: number;
   discountsTotal?: number;
   expensesTotal: number;
+  /** Todo lo devuelto en el turno. */
   refundsTotal?: number;
+  /** Lo devuelto en efectivo: lo único que salió de la caja. */
+  cashRefundsTotal?: number;
   cashSales?: number;
-  cardSales?: number;
+  /** Lo cobrado con cada método. */
+  methodSales: { name: string; type: PaymentMethodType; amount: number }[];
   salesCount?: number;
   totalPieces?: number;
   cashRegisterName?: string;
@@ -62,7 +65,6 @@ export interface ClosingTicketData {
     discount?: number;
     total: number;
   }[];
-  paymentsBreakdown: { [method: string]: number };
   refundsList: { id: string; reason: string; items: { name: string; sku: string; quantity: number }[] }[];
   salesList: { invoiceNumber: string; createdAt: string; total: number; paymentMethods: string[] }[];
   userName?: string;

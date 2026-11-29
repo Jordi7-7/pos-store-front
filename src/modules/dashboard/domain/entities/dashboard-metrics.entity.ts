@@ -1,3 +1,5 @@
+import type { PaymentMethodType } from '@/shared/domain/enums/payments';
+
 /** Métricas del panel: solo datos; los importes y porcentajes se escriben al mostrarlos. */
 
 export interface DashboardMetrics {
@@ -22,6 +24,8 @@ export interface DashboardMetrics {
       amount: number;
       percentage: number;
     };
+    /** Cada método con ventas; un servidor anterior no lo manda. */
+    methods?: Array<{ code: string; name: string; type: PaymentMethodType; amount: number; percentage: number }>;
   };
   topProducts: Array<{
     variantId: string;

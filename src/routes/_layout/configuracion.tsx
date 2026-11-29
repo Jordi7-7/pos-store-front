@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_layout/configuracion')({
 function SettingsRoute() {
   return (
     <>
-      <PageHeader title="Configuración" description="Datos del negocio, moneda, zona horaria y sucursales." />
+      <PageHeader title="Configuración" description="Datos del negocio, moneda, zona horaria, sucursales y métodos de pago." />
       <TenantSettings />
     </>
   );

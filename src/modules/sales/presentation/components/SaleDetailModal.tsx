@@ -1,14 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Banknote, CreditCard, Loader2, Printer, RotateCcw } from 'lucide-react';
+import { Loader2, Printer, RotateCcw } from 'lucide-react';
+import { PaymentMethodIcon } from '@/modules/payment-methods';
 import { useSaleByInvoice } from '../hooks/useSaleDetail';
 import { ThermalTicketModal } from '../../../printing/presentation/components/ThermalTicketModal';
 import { useTenant } from '@/modules/auth/presentation/hooks/useSession';
-import { PAYMENT_METHOD_LABEL, SALE_STATUS_BADGE, toTicketSaleData, type SaleDetailItemVM, type SaleDetailVM, type SaleRefundVM } from '../view-models/sale.vm';
+import { SALE_STATUS_BADGE, toTicketSaleData, type SaleDetailItemVM, type SaleDetailVM, type SaleRefundVM } from '../view-models/sale.vm';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { PaymentMethod } from '@/shared/domain/enums/payments';
 
 interface SaleDetailModalProps {
   invoiceNumber?: string;
@@ -103,18 +103,16 @@ const PaymentsAndSummary: React.FC<{ sale: SaleDetailVM }> = ({ sale }) => (
     <section className="space-y-3">
       <SectionTitle>Métodos de pago</SectionTitle>
       <ul className="space-y-2">
-        {sale.payments.map((payment) => {
-          const Icon = payment.paymentMethod === PaymentMethod.TARJETA ? CreditCard : Banknote;
-          return (
-            <li key={payment.id || `${payment.paymentMethod}-${payment.amount}`} className="flex items-center justify-between gap-3 rounded-lg border border-border-card px-3 py-2.5 text-sm">
-              <span className="flex items-center gap-2 text-secondary">
-                <Icon className="size-4 text-muted-foreground" />
-                {PAYMENT_METHOD_LABEL[payment.paymentMethod]}
-              </span>
-              <span className="font-medium tabular-nums">{payment.amountFormatted}</span>
-            </li>
-          );
-        })}
+        {sale.payments.map((payment) => (
+          <li key={payment.id || `${payment.paymentMethod}-${payment.amount}`} className="flex items-center justify-between gap-3 rounded-lg border border-border-card px-3 py-2.5 text-sm">
+            <span className="flex min-w-0 items-center gap-2 text-secondary">
+              <PaymentMethodIcon type={payment.paymentMethodType} />
+              <span className="truncate">{payment.paymentMethodName}</span>
+              {payment.referenceNumber && <span className="font-mono text-xs text-muted-foreground">Ref. {payment.referenceNumber}</span>}
+            </span>
+            <span className="font-medium tabular-nums">{payment.amountFormatted}</span>
+          </li>
+        ))}
       </ul>
     </section>
     <section className="space-y-3">
@@ -144,6 +142,7 @@ const Refunds: React.FC<{ refunds: SaleRefundVM[] }> = ({ refunds }) => (
             <span className="text-sm font-medium text-secondary">{refund.dateFormatted}</span>
             <span className="text-sm font-semibold tabular-nums text-rose-700">−{refund.totalRefundedFormatted}</span>
           </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">Dinero devuelto por: {refund.paymentMethodName}</p>
           {refund.reason && <p className="mt-0.5 text-xs text-muted-foreground">Motivo: {refund.reason}</p>}
           <ul className="mt-2.5 space-y-1 border-t border-border-card/70 pt-2.5">
             {refund.items.map((item) => (

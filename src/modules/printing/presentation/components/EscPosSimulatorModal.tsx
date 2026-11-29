@@ -26,7 +26,7 @@ import {
 } from '../../infrastructure/escpos/escpos-builder';
 import { useTenant } from '@/modules/auth/presentation/hooks/useSession';
 import type { ClosingTicketData, TicketSaleData } from '../../domain/entities/ticket';
-import { PaymentMethod } from '@/shared/domain/enums/payments';
+import { PaymentMethodType } from '@/shared/domain/enums/payments';
 import { defaultColumns, resolveColumns } from '../../domain/rules/print-layout';
 
 interface EscPosSimulatorModalProps {
@@ -53,7 +53,6 @@ const SAMPLE_SALE_DATA: TicketSaleData = {
   clientName: 'Juan Carlos Perez Gomez',
   clientIdentity: '0928374651',
   userName: 'Cajero 1',
-  paymentMethod: PaymentMethod.EFECTIVO,
   subtotal: 185.0,
   discountAmount: 15.0,
   total: 170.0,
@@ -88,10 +87,10 @@ const SAMPLE_CLOSING_DATA: ClosingTicketData = {
   refundsTotal: 15.0,
   expectedBalance: 710.0,
   closingBalance: 710.0,
-  paymentsBreakdown: {
-    EFECTIVO: 380.0,
-    TARJETA: 270.0,
-  },
+  methodSales: [
+    { name: 'Efectivo', type: PaymentMethodType.CASH, amount: 380.0 },
+    { name: 'Tarjeta', type: PaymentMethodType.CARD, amount: 270.0 },
+  ],
   expensesList: [
     { description: 'Pago de limpieza', amount: 25.0, createdAt: new Date().toISOString() },
     { description: 'Compra de bolsas', amount: 15.0, createdAt: new Date().toISOString() },

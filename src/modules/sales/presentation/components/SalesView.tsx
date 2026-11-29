@@ -3,6 +3,7 @@ import { Calendar as CalendarIcon, Loader2, Receipt, Printer } from 'lucide-reac
 import { format } from 'date-fns';
 import { type DateRange } from 'react-day-picker';
 import { usePaginatedSales } from '../hooks/useSalesList';
+import { usePaymentMethods } from '@/modules/payment-methods';
 import { SaleDetailModal } from './SaleDetailModal';
 import { ThermalTicketModal, type TicketSaleData } from '../../../printing/presentation/components/ThermalTicketModal';
 import { useSaleByInvoice } from '../hooks/useSaleDetail';
@@ -31,6 +32,8 @@ export const SalesView: React.FC = () => {
   const [ticketSaleData, setTicketSaleData] = useState<TicketSaleData | null>(null);
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
   const [printingInvoice, setPrintingInvoice] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const { methods } = usePaymentMethods();
 
   const { fetchSale } = useSaleByInvoice();
   const publicTenant = useTenant();
@@ -44,6 +47,7 @@ export const SalesView: React.FC = () => {
     page,
     limit,
     branchId: selectedBranchId || undefined,
+    paymentMethod: paymentMethod || undefined,
   });
 
   const updateDateRange = (range: DateRange | undefined) => {
@@ -75,6 +79,21 @@ export const SalesView: React.FC = () => {
         <CardHeader className="pb-4">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <CardTitle className="text-sm font-bold flex items-center gap-2"><Receipt className="w-4 h-4 text-primary" />Historial de ventas</CardTitle>
+            <div className="flex flex-wrap items-end gap-3">
+            <select
+              aria-label="Método de pago"
+              value={paymentMethod}
+              onChange={(e) => {
+                setPaymentMethod(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 rounded-lg border border-border-card bg-bg-card px-3 text-[13px] text-secondary"
+            >
+              <option value="">Todos los métodos</option>
+              {methods.map((method) => (
+                <option key={method.code} value={method.code}>{method.name}</option>
+              ))}
+            </select>
             <Field className="w-64">
               <Popover>
                 <PopoverTrigger render={
@@ -100,6 +119,7 @@ export const SalesView: React.FC = () => {
                 </PopoverContent>
               </Popover>
             </Field>
+            </div>
           </div>
         </CardHeader>
         <CardContent>

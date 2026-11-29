@@ -1,4 +1,3 @@
-import type { PaymentMethod } from '../../domain/enums';
 import type { SaleDetailEntity, SaleSummaryEntity } from '../../domain/entities/sale.entity';
 
 export interface ProcessSaleItem {
@@ -12,7 +11,8 @@ export interface ProcessSaleItem {
 }
 
 export interface ProcessSalePayment {
-  paymentMethod: PaymentMethod;
+  /** Código de un método de pago de la tienda. */
+  paymentMethod: string;
   amount: number;
   referenceNumber?: string;
 }
@@ -43,6 +43,8 @@ export interface ProcessRefundInput {
   cashSessionId: string;
   reason: string;
   items: Array<{ variantId: string; saleItemId?: string; quantity: number }>;
+  /** Con qué método se devuelve el dinero; sin él, efectivo. */
+  paymentMethod?: string;
 }
 
 export interface SalesQuery {
@@ -51,6 +53,8 @@ export interface SalesQuery {
   page?: number;
   limit?: number;
   branchId?: string;
+  /** Solo las ventas cobradas (en todo o en parte) con este método. */
+  paymentMethod?: string;
 }
 
 export interface SalesPage {

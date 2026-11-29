@@ -9,7 +9,7 @@ import {
   type PaperWidth,
   type PrintLayout,
 } from '../../domain/rules/print-layout';
-import { PaymentMethod } from '@/shared/domain/enums/payments';
+import { PaymentMethodType } from '@/shared/domain/enums/payments';
 
 export type { PaperWidth };
 
@@ -466,10 +466,11 @@ export function buildClosingReceiptBytes(
 
   // 3. Arqueo de Efectivo Fisico (Cajon)
   const openingCash = Number(sessionData.openingBalance || 0);
-  const cashSales = Number(sessionData.cashSales ?? sessionData.paymentsBreakdown?.[PaymentMethod.EFECTIVO] ?? 0);
+  const cashSales = Number(sessionData.cashSales || 0);
   const expenses = Number(sessionData.expensesTotal || 0);
   const refunds = Number(sessionData.refundsTotal || 0);
-  const expectedCash = Number(sessionData.expectedBalance ?? (openingCash + cashSales - expenses - refunds));
+  const cashRefunds = Number(sessionData.cashRefundsTotal ?? refunds);
+  const expectedCash = Number(sessionData.expectedBalance ?? (openingCash + cashSales - expenses - cashRefunds));
   const countedCash = isClosed
     ? Number(sessionData.closingBalance ?? expectedCash)
     : expectedCash;
@@ -483,8 +484,8 @@ export function buildClosingReceiptBytes(
     .row('(+) Cobros Efectivo:', `${money(cashSales)}`)
     .row('(-) Gastos en Caja:', `-${money(expenses)}`);
 
-  if (refunds > 0) {
-    builder.row('(-) Devoluciones Efec:', `-${money(refunds)}`);
+  if (cashRefunds > 0) {
+    builder.row('(-) Devoluciones Efec:', `-${money(cashRefunds)}`);
   }
 
   builder
@@ -511,7 +512,6 @@ export function buildClosingReceiptBytes(
   const salesCount = Number(sessionData.salesCount || sessionData.salesList?.length || 0);
   const totalPieces = Number(sessionData.totalPieces || 0);
   const totalSales = Number(sessionData.salesTotal || 0);
-  const cardSales = Number(sessionData.cardSales ?? sessionData.paymentsBreakdown?.[PaymentMethod.TARJETA] ?? 0);
   const avgTicket = salesCount > 0 ? totalSales / salesCount : 0;
 
   builder
@@ -521,17 +521,13 @@ export function buildClosingReceiptBytes(
     .row('Tickets Emitidos:', `${salesCount}`)
     .row('Piezas Vendidas:', `${totalPieces}`)
     .row('Ticket Promedio:', `${money(avgTicket)}`)
-    .row('Ventas Efectivo:', `${money(cashSales)}`)
-    .row('Ventas Tarjeta/Dig:', `${money(cardSales)}`);
+    .row('Ventas Efectivo:', `${money(cashSales)}`);
 
-  // Otros metodos de pago si existieran (ej. TRANSFERENCIA)
-  if (sessionData.paymentsBreakdown) {
-    Object.entries(sessionData.paymentsBreakdown).forEach(([method, amount]) => {
-      const mUpper = method.toUpperCase();
-      if (mUpper !== PaymentMethod.EFECTIVO && mUpper !== PaymentMethod.TARJETA && Number(amount) > 0) {
-        builder.row(`Ventas ${mUpper.slice(0, 10)}:`, `${money(Number(amount))}`);
-      }
-    });
+  // Los demás métodos, cada uno con su total
+  for (const method of sessionData.methodSales) {
+    if (method.type !== PaymentMethodType.CASH && method.amount > 0) {
+      builder.row(`Ventas ${method.name}:`, `${money(method.amount)}`);
+    }
   }
 
   // Si hubo devoluciones en el turno, mostrarlas como deducción de ventas

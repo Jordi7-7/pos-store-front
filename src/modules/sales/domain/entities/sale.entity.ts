@@ -1,4 +1,5 @@
-import { SaleStatus, PaymentMethod } from '../enums';
+import type { RecordedPaymentMethod } from '@/shared/domain/enums/payments';
+import { SaleStatus } from '../enums';
 
 /** Entidades de venta: solo datos del negocio. El formato de pantalla vive en `presentation/view-models`. */
 
@@ -28,9 +29,9 @@ export interface SaleDetailItemEntity {
   lineTotal: number;
 }
 
-export interface SalePaymentEntity {
+export interface SalePaymentEntity extends RecordedPaymentMethod {
   id?: string;
-  paymentMethod: PaymentMethod;
+  referenceNumber?: string;
   amount: number;
 }
 
@@ -43,7 +44,8 @@ export interface SaleRefundItemEntity {
   priceRefunded: number;
 }
 
-export interface SaleRefundEntity {
+/** Una devolución; el método es por donde se devolvió el dinero. */
+export interface SaleRefundEntity extends RecordedPaymentMethod {
   id: string;
   createdAt: Date;
   reason: string;

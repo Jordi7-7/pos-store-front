@@ -8,7 +8,7 @@ interface ClosingCashAuditProps {
   summary: ClosingSummary;
 }
 
-export const ClosingCashAudit: React.FC<ClosingCashAuditProps> = ({ summary: { openingBalance, cashSales, expensesTotal, refundsTotal, expectedCash: expectedCashInDrawer } }) => {
+export const ClosingCashAudit: React.FC<ClosingCashAuditProps> = ({ summary: { openingBalance, cashSales, expensesTotal, cashRefunds, expectedCash: expectedCashInDrawer } }) => {
   return (
     <div className="bg-bg-dark/60 border border-border-card p-3 rounded-xl space-y-2 flex flex-col justify-between">
       <div>
@@ -33,10 +33,10 @@ export const ClosingCashAudit: React.FC<ClosingCashAuditProps> = ({ summary: { o
             <span>(-) Gastos en Caja:</span>
             <span className="font-semibold">-{formatMoney(expensesTotal)}</span>
           </div>
-          {refundsTotal > 0 && (
+          {cashRefunds > 0 && (
             <div className="flex justify-between text-amber-600">
               <span>(-) Devoluciones Efec:</span>
-              <span className="font-semibold">-{formatMoney(refundsTotal)}</span>
+              <span className="font-semibold">-{formatMoney(cashRefunds)}</span>
             </div>
           )}
         </div>

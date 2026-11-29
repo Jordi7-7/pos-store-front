@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFormatters } from '@/shared/presentation/formatting/formatters';
+import { PaymentMethodType } from '@/shared/domain/enums/payments';
 import { PaymentMethod, SaleStatus } from '../../domain/enums';
 import type { SaleDetailEntity } from '../../domain/entities/sale.entity';
 import { SALE_STATUS_BADGE, toSaleDetailVM, toSaleSummaryVM, toTicketSaleData } from './sale.vm';
@@ -19,8 +20,8 @@ const sale: SaleDetailEntity = {
   customerName: 'Ana',
   userName: 'Cajero',
   items: [{ saleItemId: 'i', variantId: 'v', productName: 'Camisa', sku: 'A', attributes: '', quantity: 1, refundedQty: 0, refundableQty: 1, price: 1300, cost: 500, discountAmount: 65.5, lineTotal: 1234.5 }],
-  payments: [{ paymentMethod: PaymentMethod.TARJETA, amount: 1234.5 }],
-  refunds: [{ id: 'r', createdAt: new Date('2026-11-05T19:00:00Z'), reason: 'x', totalRefunded: 100, items: [{ id: 'ri', variantId: 'v', sku: 'A', productName: 'Camisa', quantity: 1, priceRefunded: 100 }] }],
+  payments: [{ paymentMethod: PaymentMethod.TARJETA, paymentMethodName: 'Tarjeta', paymentMethodType: PaymentMethodType.CARD, amount: 1234.5 }],
+  refunds: [{ id: 'r', paymentMethod: 'EFECTIVO', paymentMethodName: 'Efectivo', paymentMethodType: PaymentMethodType.CASH, createdAt: new Date('2026-11-05T19:00:00Z'), reason: 'x', totalRefunded: 100, items: [{ id: 'ri', variantId: 'v', sku: 'A', productName: 'Camisa', quantity: 1, priceRefunded: 100 }] }],
   totalPieces: 1,
 };
 
@@ -50,7 +51,7 @@ describe('view-models de venta', () => {
 
   it('el ticket lleva la fecha en el formato de la tienda y los datos de la venta', () => {
     const ticket = toTicketSaleData(sale, mxn);
-    expect(ticket).toMatchObject({ invoiceNumber: '001-001-000000001', total: 1234.5, paymentMethod: PaymentMethod.TARJETA, clientIdentity: '9999999999' });
+    expect(ticket).toMatchObject({ invoiceNumber: '001-001-000000001', total: 1234.5, clientIdentity: '9999999999' });
     expect(ticket.createdAt).toMatch(/05\/11\/2026/);
   });
 

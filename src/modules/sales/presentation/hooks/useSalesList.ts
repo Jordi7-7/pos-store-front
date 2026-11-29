@@ -12,6 +12,7 @@ export interface UsePaginatedSalesParams {
   page: number;
   limit: number;
   branchId?: string;
+  paymentMethod?: string;
 }
 
 export const usePaginatedSales = (params: UsePaginatedSalesParams) => {
@@ -20,7 +21,7 @@ export const usePaginatedSales = (params: UsePaginatedSalesParams) => {
   const fmt = useFormatters();
 
   const salesQuery = useQuery<SalesPage, Error>({
-    queryKey: ['sales-paginated', tenantId, params.startDate, params.endDate, params.page, params.limit, params.branchId],
+    queryKey: ['sales-paginated', tenantId, params.startDate, params.endDate, params.page, params.limit, params.branchId, params.paymentMethod],
     queryFn: () => salesRepository.list(params),
     enabled: isAuthenticated && !!tenantId,
   });

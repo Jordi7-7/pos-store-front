@@ -72,7 +72,7 @@ export const AuditReconciliation: React.FC<{ details: CashSessionDetailsVM }> = 
             <Step label="Fondo de apertura" value={session.openingBalanceFormatted} note="Base para dar cambio" />
             <Step label="Cobros en efectivo" value={`+${kpis.cashSalesFormatted}`} tone="in" note="Entró a la gaveta" />
             <Step label="Gastos y retiros" value={kpis.totalExpensesFormatted} tone="out" note={kpis.expensesLabel} />
-            <Step label="Devoluciones" value={kpis.totalRefundsFormatted} tone="out" note={kpis.refundsLabel} />
+            <Step label="Devoluciones en efectivo" value={kpis.cashRefundsFormatted} tone="out" note={kpis.cashRefunds === kpis.totalRefunds ? kpis.refundsLabel : `${kpis.totalRefundsFormatted} en total`} />
             <div className="col-span-2 min-w-0 rounded-lg bg-primary px-3 py-2 text-primary-foreground sm:col-span-1">
               <dt className="text-xs font-medium opacity-80">= Esperado</dt>
               <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight">{session.expectedBalanceFormatted}</dd>
@@ -87,17 +87,15 @@ export const AuditReconciliation: React.FC<{ details: CashSessionDetailsVM }> = 
           <dt className="text-muted-foreground">Ventas netas</dt>
           <dd className="font-semibold tabular-nums text-secondary">{kpis.netSalesFormatted}</dd>
         </div>
-        <div className="flex items-baseline gap-2">
-          <dt className="text-muted-foreground">Efectivo</dt>
-          <dd className="font-medium tabular-nums">{kpis.cashSalesFormatted}</dd>
-        </div>
-        <div className="flex items-baseline gap-2">
-          <dt className="text-muted-foreground">Tarjeta</dt>
-          <dd className="font-medium tabular-nums">{kpis.cardSalesFormatted}</dd>
-        </div>
+        {kpis.methodsFormatted.map((method) => (
+          <div key={method.code} className="flex items-baseline gap-2">
+            <dt className="text-muted-foreground">{method.name}</dt>
+            <dd className="font-medium tabular-nums">{method.salesFormatted}</dd>
+          </div>
+        ))}
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground sm:ml-auto">
           <Info className="size-3.5" />
-          Las ventas con tarjeta no entran a la gaveta.
+          Solo el efectivo entra a la gaveta.
         </p>
       </dl>
     </section>
