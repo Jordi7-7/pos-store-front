@@ -8,7 +8,8 @@ export interface TicketSaleItem {
   combinationText?: string;
   quantity: number;
   price: number;
-  discountAmount?: number;
+  /** Descuento de toda la línea (no por unidad), como lo guarda el servidor. */
+  lineDiscount?: number;
 }
 
 export interface TicketSaleData {

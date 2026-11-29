@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { buildSaleReceiptBytes } from '@/modules/printing/infrastructure/escpos/escpos-builder';
 import { createFormatters } from '@/shared/presentation/formatting/formatters';
 import { PaymentMethodType, SaleStatus } from '@/shared/domain/enums/payments';
 import { CashSessionDifferenceStatus, CashSessionStatus } from '../../domain/enums';
@@ -40,5 +41,24 @@ describe('reimprimir una venta desde el detalle del turno', () => {
 
     expect(sale.createdAtFormatted).not.toContain('26/11/2026');
     expect(result.current.saleTicket?.createdAt).toMatch(/^26\/11\/2026, 08:28/);
+  });
+
+  it('el descuento de un producto es el de la línea: no se multiplica otra vez por la cantidad', () => {
+    const [stored] = entity.sales;
+    if (!stored) throw new Error('el turno de prueba no tiene ventas');
+    const item = { id: 'i', variantId: 'v', sku: 'GOR', productName: 'Gorra', combinationText: 'Estándar', attributeValues: [], quantity: 3, price: 10, subtotal: 30, discountAmount: 3, globalDiscountAmount: 0, total: 27 };
+    const discounted: CashSessionDetailsEntity = { ...entity, sales: [{ ...stored, subtotal: 30, total: 27, discountAmount: 3, itemsDiscountAmount: 3, items: [item] }] };
+    const details = toCashSessionDetailsVM(discounted, mxn);
+    const { result } = renderHook(() => useAuditReprint(details, discounted));
+    const [sale] = details.sales;
+    if (!sale) throw new Error('el turno de prueba no tiene ventas');
+
+    act(() => result.current.printSale(sale));
+
+    const ticket = result.current.saleTicket;
+    if (!ticket) throw new Error('no se armó el ticket');
+    const printed = new TextDecoder('latin1').decode(buildSaleReceiptBytes(ticket, { format: { currencyCode: 'MXN', locale: 'es-MX' }, openDrawer: false, cutPaper: false }));
+    expect(printed).toMatch(/\(-10% x3\): +-\$3\.00/);
+    expect(printed).not.toContain('$9.00');
   });
 });

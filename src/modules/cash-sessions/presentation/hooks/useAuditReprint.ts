@@ -28,7 +28,7 @@ export function useAuditReprint(details: CashSessionDetailsVM | null, entity: Ca
         combinationText: item.combinationText,
         quantity: item.quantity,
         price: item.price,
-        discountAmount: item.discountAmount,
+        lineDiscount: item.discountAmount,
       })),
       subtotal: sale.subtotal,
       itemsDiscountAmount: sale.itemsDiscountAmount,

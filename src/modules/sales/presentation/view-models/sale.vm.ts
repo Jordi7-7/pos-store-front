@@ -77,7 +77,7 @@ export const toTicketSaleData = (sale: SaleDetailEntity, fmt: Formatters): Ticke
     combinationText: item.attributes || 'Estándar',
     quantity: item.quantity,
     price: item.price,
-    discountAmount: item.discountAmount,
+    lineDiscount: item.discountAmount,
   })),
   subtotal: sale.subtotal,
   itemsDiscountAmount: sale.itemsDiscountAmount,

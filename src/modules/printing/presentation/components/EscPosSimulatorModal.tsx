@@ -62,14 +62,14 @@ const SAMPLE_SALE_DATA: TicketSaleData = {
       productName: 'Camiseta de Algodon Premium',
       quantity: 2,
       price: 65.0,
-      discountAmount: 10.0,
+      lineDiscount: 10.0,
     },
     {
       variantSku: 'GOR-DEP-NEG',
       productName: 'Gorra Deportiva Ajustable',
       quantity: 1,
       price: 55.0,
-      discountAmount: 5.0,
+      lineDiscount: 5.0,
     },
   ],
 };

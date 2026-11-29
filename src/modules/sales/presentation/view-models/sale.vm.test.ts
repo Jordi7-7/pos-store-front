@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildSaleReceiptBytes } from '@/modules/printing/infrastructure/escpos/escpos-builder';
 import { createFormatters } from '@/shared/presentation/formatting/formatters';
 import { PaymentMethodType } from '@/shared/domain/enums/payments';
 import { PaymentMethod, SaleStatus } from '../../domain/enums';
@@ -53,6 +54,20 @@ describe('view-models de venta', () => {
     const ticket = toTicketSaleData(sale, mxn);
     expect(ticket).toMatchObject({ invoiceNumber: '001-001-000000001', total: 1234.5, clientIdentity: '9999999999' });
     expect(ticket.createdAt).toMatch(/05\/11\/2026/);
+  });
+
+  it('al reimprimir, el descuento de un producto es el de la línea: no se multiplica otra vez por la cantidad', () => {
+    // 3 unidades de $10 con $3 de descuento en toda la línea (así lo guarda el servidor)
+    const [line] = sale.items;
+    if (!line) throw new Error('la venta de prueba no tiene líneas');
+    const discounted: SaleDetailEntity = { ...sale, subtotal: 30, total: 27, discountAmount: 3, itemsDiscountAmount: 3, items: [{ ...line, quantity: 3, price: 10, discountAmount: 3, lineTotal: 27 }] };
+
+    const printed = new TextDecoder('latin1').decode(
+      buildSaleReceiptBytes(toTicketSaleData(discounted, mxn), { format: { currencyCode: 'MXN', locale: 'es-MX' }, openDrawer: false, cutPaper: false }),
+    );
+
+    expect(printed).toMatch(/\(-10% x3\): +-\$3\.00/);
+    expect(printed).not.toContain('$9.00');
   });
 
   it('todos los estados de venta tienen etiqueta', () => {

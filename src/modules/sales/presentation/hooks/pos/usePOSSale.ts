@@ -1,7 +1,7 @@
 import { DiscountType } from '@/modules/sales/domain/enums';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { roundMoney } from '@/shared/domain/value-objects/money';
+import { Money, roundMoney } from '@/shared/domain/value-objects/money';
 import { formatMoney, useTenant } from '@/modules/auth/presentation/hooks/useSession';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
 import { useAuthStore } from '@/modules/auth/presentation/stores/useAuthStore';
@@ -102,7 +102,8 @@ export function usePOSSale(options: Options) {
           combinationText: item.combinationText,
           quantity: item.quantity,
           price: item.price,
-          discountAmount: item.discountAmount || 0,
+          // En el carrito el descuento es por unidad; el ticket lleva el de la línea, redondeado igual que al cobrar
+          lineDiscount: Money.ofLine(item.discountAmount || 0, item.quantity).toNumber(),
         })),
         subtotal: totals.grossSubtotal,
         itemsDiscountAmount: totals.totalItemDiscounts,

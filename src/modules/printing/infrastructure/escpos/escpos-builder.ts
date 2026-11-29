@@ -249,9 +249,8 @@ export function buildSaleReceiptBytes(
   saleData.items.forEach((item) => {
     const qty = Number(item.quantity || 1);
     const unitPrice = Number(item.price || 0);
-    const unitDiscount = Number(item.discountAmount || 0);
     const totalLinePrice = unitPrice * qty;
-    const totalLineDiscount = unitDiscount * qty;
+    const totalLineDiscount = Number(item.lineDiscount || 0);
 
     const titleLine = `${item.variantSku ? item.variantSku + ' ' : ''}${item.productName}`.toUpperCase();
     builder.line(titleLine);
@@ -259,7 +258,7 @@ export function buildSaleReceiptBytes(
     builder.row(` ${qty} x ${money(unitPrice)}`, `${money(totalLinePrice)}`);
 
     if (totalLineDiscount > 0) {
-      const pct = unitPrice > 0 ? Math.round((unitDiscount / unitPrice) * 100) : 0;
+      const pct = totalLinePrice > 0 ? Math.round((totalLineDiscount / totalLinePrice) * 100) : 0;
       const discountLabel = pct > 0
         ? (qty > 1 ? `   Desc. (-${pct}% x${qty}):` : `   Desc. (-${pct}%):`)
         : (qty > 1 ? `   Desc. Ítem (x${qty}):` : `   Desc. Ítem:`);
