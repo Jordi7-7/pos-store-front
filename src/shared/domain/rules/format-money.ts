@@ -26,3 +26,8 @@ export function formatMoneyAmount(value: number | null | undefined, currencyCode
   // Un valor ausente o no numérico se muestra como 0 (antes `Number(x || 0)`), no como "NaN".
   return formatter.format(typeof value === 'number' && Number.isFinite(value) ? value : 0);
 }
+
+/** Un importe que puede ser negativo, con el signo delante del símbolo (`-$3,33`), como las salidas y devoluciones. */
+export function withLeadingMinus(value: number, format: (value: number) => string): string {
+  return value < 0 ? `-${format(-value)}` : format(value);
+}

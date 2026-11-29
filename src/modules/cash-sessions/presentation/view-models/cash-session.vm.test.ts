@@ -29,6 +29,16 @@ const header = (overrides: Partial<CashSessionHeaderEntity> = {}): CashSessionHe
 });
 
 describe('view-model del turno', () => {
+  it('unas ventas netas negativas (más devuelto que vendido) llevan el signo delante, en la lista y en el arqueo', () => {
+    // El formato de Ecuador pondría el signo entre el símbolo y el número («$-3,33»)
+    const ecu = createFormatters({ currencyCode: 'USD', locale: 'es-EC', timezone: 'America/Guayaquil' });
+    const kpis = { grossSales: 0, netSales: -3.33, cashSales: 0, cardSales: 0, totalExpenses: 0, totalRefunds: 3.33, cashRefunds: 3.33, methods: [], salesCount: 0, expensesCount: 0, refundsCount: 1 };
+    const details = toCashSessionDetailsVM({ session: header({ totalSales: -3.33 }), kpis, sales: [], expenses: [], refunds: [] }, ecu);
+
+    expect(details.kpis.netSalesFormatted).toMatch(/^-\$\s?3,33$/);
+    expect(details.session.totalSalesFormatted).toMatch(/^-\$\s?3,33$/);
+  });
+
   it('los importes salen con la moneda de la tienda, también el cuadre exacto (antes llevaba "$0.00" fijo)', () => {
     expect(toCashSessionHeaderVM(header(), mxn).differenceStatusText).toBe('Exacto ($0.00)');
     const eurText = toCashSessionHeaderVM(header(), eur).differenceStatusText;

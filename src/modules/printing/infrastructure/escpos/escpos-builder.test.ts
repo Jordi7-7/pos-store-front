@@ -102,6 +102,20 @@ describe('métodos de pago en los tickets', () => {
   });
 });
 
+describe('ticket de cierre con más devuelto que vendido', () => {
+  it('las ventas netas salen en negativo, con el signo delante, y el ticket promedio en cero', () => {
+    const text = textOf(
+      buildClosingReceiptBytes(
+        { ...closing, salesCount: 1, salesTotal: -3.33, refundsTotal: 13.33, cashSales: 10 },
+        { format: { currencyCode: 'USD', locale: 'es-EC' }, openDrawer: false, cutPaper: false },
+      ),
+    );
+
+    expect(text).toMatch(/TOTAL VENTAS NETAS: +-\$ ?3,33/);
+    expect(text).toMatch(/Ticket Promedio: +\$ ?0,00/);
+  });
+});
+
 describe('columnas y márgenes configurables', () => {
   const base = { format: { currencyCode: 'MXN', locale: 'es-MX' }, openDrawer: false, cutPaper: false } as const;
   const rowsOf = (bytes: Uint8Array, paperWidth: '58mm' | '80mm', columns?: number) =>

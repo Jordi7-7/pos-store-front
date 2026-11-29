@@ -1,3 +1,4 @@
+import { withLeadingMinus } from '@/shared/domain/rules/format-money';
 import type { Formatters } from '@/shared/presentation/formatting/formatters';
 import { SaleStatus } from '@/shared/domain/enums/payments';
 import { CashSessionDifferenceStatus } from '../../domain/enums';
@@ -107,7 +108,7 @@ export function toCashSessionHeaderVM(entity: CashSessionHeaderEntity, fmt: Form
     closeTimeFormatted: closeTime,
     timeRangeFormatted: entity.closedAt ? `${openTime} — ${closeTime}` : `Desde ${openTime} (En curso)`,
     durationFormatted: fmt.duration(entity.openedAt, entity.closedAt),
-    totalSalesFormatted: fmt.money(entity.totalSales),
+    totalSalesFormatted: withLeadingMinus(entity.totalSales, fmt.money),
   };
 }
 
@@ -120,7 +121,7 @@ export function toCashSessionDetailsVM(entity: CashSessionDetailsEntity, fmt: Fo
     kpis: {
       ...kpis,
       grossSalesFormatted: fmt.money(kpis.grossSales),
-      netSalesFormatted: fmt.money(kpis.netSales),
+      netSalesFormatted: withLeadingMinus(kpis.netSales, fmt.money),
       cashSalesFormatted: fmt.money(kpis.cashSales),
       cardSalesFormatted: fmt.money(kpis.cardSales),
       totalExpensesFormatted: `-${fmt.money(kpis.totalExpenses)}`,

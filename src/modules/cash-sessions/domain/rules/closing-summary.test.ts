@@ -41,6 +41,12 @@ describe('resumen del cierre', () => {
     expect(summary.avgTicket).toBe(0.14);
   });
 
+  it('con ventas netas negativas las muestra tal cual y el ticket promedio no baja de cero', () => {
+    const kpis = { grossSales: 10, netSales: -15, cashSales: 10, cardSales: 0, totalExpenses: 0, totalRefunds: 25, cashRefunds: 25, methods: [], salesCount: 1, expensesCount: 0, refundsCount: 1 };
+
+    expect(buildClosingSummary(details({ kpis }))).toMatchObject({ netSales: -15, avgTicket: 0 });
+  });
+
   it('del cajón solo sale lo devuelto en efectivo, aunque se haya devuelto más por otros métodos', () => {
     const kpis = { grossSales: 100, netSales: 40, cashSales: 70, cardSales: 30, totalExpenses: 0, totalRefunds: 60, cashRefunds: 10, methods: [], salesCount: 2, expensesCount: 0, refundsCount: 2 };
 

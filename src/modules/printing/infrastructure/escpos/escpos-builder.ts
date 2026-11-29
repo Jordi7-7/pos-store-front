@@ -1,6 +1,7 @@
 import { numeroALetras } from 'numero-a-letras-es';
 import type { ClosingTicketData, TicketFormat, TicketSaleData } from '../../domain/entities/ticket';
 import { ticketMoney } from '../../domain/rules/ticket-money';
+import { withLeadingMinus } from '@/shared/domain/rules/format-money';
 import {
   CALIBRATION_LENGTHS,
   isWideLayout,
@@ -511,7 +512,7 @@ export function buildClosingReceiptBytes(
   const salesCount = Number(sessionData.salesCount || sessionData.salesList?.length || 0);
   const totalPieces = Number(sessionData.totalPieces || 0);
   const totalSales = Number(sessionData.salesTotal || 0);
-  const avgTicket = salesCount > 0 ? totalSales / salesCount : 0;
+  const avgTicket = salesCount > 0 ? Math.max(0, totalSales) / salesCount : 0;
 
   builder
     .bold(true)
@@ -537,7 +538,7 @@ export function buildClosingReceiptBytes(
   builder
     .separator()
     .bold(true)
-    .row('TOTAL VENTAS NETAS:', `${money(totalSales)}`)
+    .row('TOTAL VENTAS NETAS:', withLeadingMinus(totalSales, money))
     .bold(false)
     .separator();
 

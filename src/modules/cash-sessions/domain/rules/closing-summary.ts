@@ -71,7 +71,8 @@ export function buildClosingSummary(details: CashSessionDetailsEntity | null, fa
     netSales,
     expectedCash: session?.expectedBalance ?? expectedCashBalance({ openingBalance, cashSales, expenses: expensesTotal, refunds: cashRefunds }),
     salesCount,
-    avgTicket: salesCount > 0 ? netSales / salesCount : 0,
+    // El neto puede ser negativo (se devolvió más de lo vendido); un promedio por ticket negativo no dice nada
+    avgTicket: salesCount > 0 ? Math.max(0, netSales) / salesCount : 0,
     productsSummary,
     totalPieces: productsSummary.reduce((sum, p) => sum + p.quantity, 0),
   };
