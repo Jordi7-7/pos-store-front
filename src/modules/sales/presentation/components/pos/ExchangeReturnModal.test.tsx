@@ -149,6 +149,8 @@ describe('por dónde vuelve o se paga el dinero', () => {
     const { scan } = await openExchange();
     await scan('GOR-ROJO');
     await screen.findByText('SKU: GOR-ROJO');
+    // Tras agregar, el cursor vuelve al buscador un instante después: si no se espera, puede quitárselo a la referencia a medio escribir
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText(/Escanear/)));
 
     await choose('Método de la diferencia', 'Banco');
     await userEvent.type(screen.getByLabelText('Número de referencia'), '4455');
