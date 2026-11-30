@@ -1,14 +1,14 @@
-import { newItemsTotal } from '../../domain/rules/exchange-rules';
-import type { Checkout, CheckoutLine } from './checkout';
-import type { RefundSale } from './refund-sale';
+import type { ExchangeReceiptEntity } from '../../domain/entities/exchange.entity';
+import type { RequestAttempt } from '../../domain/rules/request-attempt';
+import type { CreateExchangeInput, SalesRepository } from '../ports/sales.repository';
+import { toSaleItem, type CheckoutLine } from './checkout';
 
 export class ExchangeError extends Error {
   constructor(
-    readonly code: 'EMPTY_EXCHANGE' | 'REFERENCE_REQUIRED' | 'REFUND_DONE_SALE_FAILED',
+    readonly code: 'EMPTY_EXCHANGE' | 'REFERENCE_REQUIRED',
     message: string,
-    options?: { cause?: unknown },
   ) {
-    super(message, options);
+    super(message);
     this.name = 'ExchangeError';
   }
 }
@@ -16,62 +16,52 @@ export class ExchangeError extends Error {
 export interface ExchangeCommand {
   branchId: string;
   cashSessionId: string;
-  saleId: string;
-  customerId?: string;
+  originalSaleId: string;
   returned: Array<{ variantId: string; saleItemId?: string; quantity: number }>;
-  reason: string;
   newLines: readonly CheckoutLine[];
-  /** El método de la diferencia. */
-  method: { code: string; name: string; requiresReference: boolean };
+  reason: string;
+  /** La diferencia que se le mostró al cliente (positiva si paga). */
+  difference: number;
+  /** El método de la diferencia; solo cuenta si hay diferencia. */
+  method?: { code: string; name: string; requiresReference: boolean };
   referenceNumber?: string;
 }
 
 /**
- * Cambio de producto: devuelve lo que trae el cliente y cobra lo nuevo, las dos cosas con el mismo método: así lo que
- * se mueve en ese método es justo la diferencia (positiva o negativa) y los demás no cambian. Son dos operaciones del
- * servidor; si falla la segunda la devolución ya está registrada, y se avisa con un error propio
- * para que el cajero no repita la devolución y cobre lo nuevo como una venta normal.
+ * Cambio de prenda: una sola operación del servidor, que se guarda entera o no se guarda. Si se corta la red,
+ * reintentar es seguro: con la misma clave de intento el servidor responde con el cambio ya hecho.
  */
 export class ExchangeProducts {
   constructor(
-    private readonly refund: Pick<RefundSale, 'execute'>,
-    private readonly checkout: Pick<Checkout, 'execute'>,
+    private readonly repository: Pick<SalesRepository, 'createExchange'>,
+    private readonly attempts: RequestAttempt,
   ) {}
 
-  async execute(command: ExchangeCommand): Promise<{ newItemsTotal: number }> {
+  async execute(command: ExchangeCommand): Promise<ExchangeReceiptEntity> {
     if (command.newLines.length === 0) throw new ExchangeError('EMPTY_EXCHANGE', 'Agrega al menos un producto nuevo para el cambio.');
-    const referenceNumber = command.referenceNumber?.trim();
-    // Antes de devolver nada: sin la referencia el servidor rechazaría el cobro y la devolución ya estaría hecha
-    if (command.method.requiresReference && !referenceNumber) {
+
+    const customerPays = command.difference > 0;
+    const referenceNumber = customerPays ? command.referenceNumber?.trim() : undefined;
+    if (customerPays && command.method?.requiresReference && !referenceNumber) {
       throw new ExchangeError('REFERENCE_REQUIRED', `Escribe el número de referencia del pago con ${command.method.name}.`);
     }
 
-    await this.refund.execute({
+    const reason = command.reason.trim();
+    const exchange: Omit<CreateExchangeInput, 'clientRequestId'> = {
       branchId: command.branchId,
-      saleId: command.saleId,
       cashSessionId: command.cashSessionId,
-      reason: command.reason,
-      defaultReason: 'Cambio de prenda',
-      items: command.returned,
-      paymentMethod: command.method.code,
-    });
+      originalSaleId: command.originalSaleId,
+      returned: command.returned.filter((item) => item.quantity > 0),
+      newItems: command.newLines.map(toSaleItem),
+      expectedDifference: command.difference,
+      ...(reason ? { reason } : {}),
+      ...(command.difference !== 0 && command.method ? { paymentMethod: command.method.code } : {}),
+      ...(referenceNumber ? { referenceNumber } : {}),
+    };
 
-    const total = newItemsTotal(command.newLines);
-    try {
-      await this.checkout.execute({
-        branchId: command.branchId,
-        cashSessionId: command.cashSessionId,
-        customerId: command.customerId,
-        lines: command.newLines,
-        payments: [{ paymentMethod: command.method.code, amount: total, ...(referenceNumber ? { referenceNumber } : {}) }],
-      });
-    } catch (error) {
-      throw new ExchangeError(
-        'REFUND_DONE_SALE_FAILED',
-        'La devolución ya quedó registrada, pero no se pudo cobrar el producto nuevo. No repitas la devolución: cobra el producto nuevo como una venta normal.',
-        { cause: error },
-      );
-    }
-    return { newItemsTotal: total };
+    const fingerprint = JSON.stringify(exchange);
+    const receipt = await this.repository.createExchange({ ...exchange, clientRequestId: this.attempts.idFor(fingerprint) });
+    this.attempts.complete(fingerprint);
+    return receipt;
   }
 }

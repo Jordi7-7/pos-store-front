@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useExchangeReturn } from '../../hooks/useExchangeReturn';
+import { getErrorMessage } from '@/shared/presentation/formatting/error-messages';
+import type { ExchangeReceiptEntity } from '../../../domain/entities/exchange.entity';
 import { ExchangeSearchStep } from './exchange-return/ExchangeSearchStep';
 import { ExchangeSelectItemsStep } from './exchange-return/ExchangeSelectItemsStep';
 import { ExchangeModeStep } from './exchange-return/ExchangeModeStep';
@@ -25,6 +27,8 @@ interface ExchangeReturnModalProps {
   activeSession: ActiveCashSessionEntity | null;
   branchId: string;
   cashSessionId: string;
+  /** Con el cambio ya registrado, para imprimir su comprobante. */
+  onExchanged?: (receipt: ExchangeReceiptEntity) => void;
 }
 
 function StepIndicator({ current, steps }: { current: number; steps: string[] }) {
@@ -51,6 +55,7 @@ export function ExchangeReturnModal({
   onClose,
   branchId,
   cashSessionId,
+  onExchanged,
 }: ExchangeReturnModalProps) {
   const {
     step,
@@ -79,8 +84,9 @@ export function ExchangeReturnModal({
     adjustNewItemQty,
     removeNewItem,
     handleUpdateNewItemDiscount,
-    totalNewItems,
-    exchangeDiff,
+    quote,
+    isQuoting,
+    quoteError,
     refundMethods,
     refundMethod,
     setRefundCode,
@@ -98,6 +104,7 @@ export function ExchangeReturnModal({
     branchId,
     cashSessionId,
     onClose,
+    onExchanged,
   });
 
   const REFUND_STEPS = ['Buscar Folio', 'Seleccionar', 'Confirmar'];
@@ -202,7 +209,6 @@ export function ExchangeReturnModal({
             <ExchangeItemsStep
               selectedReturnItems={selectedReturnItems}
               returnQtyMap={returnQtyMap}
-              totalToReturn={totalToReturn}
               newItems={newItems}
               scanInput={scanInput}
               onChangeScanInput={setScanInput}
@@ -212,8 +218,9 @@ export function ExchangeReturnModal({
               onAdjustNewItemQty={adjustNewItemQty}
               onRemoveNewItem={removeNewItem}
               onUpdateNewItemDiscount={handleUpdateNewItemDiscount}
-              totalNewItems={totalNewItems}
-              exchangeDiff={exchangeDiff}
+              quote={quote}
+              isQuoting={isQuoting}
+              quoteError={quoteError ? getErrorMessage(quoteError, 'No se pudieron calcular los importes del cambio.') : null}
               reason={reason}
               onChangeReason={setReason}
               onConfirmExchange={handleConfirmExchange}

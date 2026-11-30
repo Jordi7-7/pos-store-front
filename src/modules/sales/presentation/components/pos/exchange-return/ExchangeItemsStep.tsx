@@ -14,13 +14,24 @@ import {
 import type { SaleItemRow, NewExchangeItem } from './exchange-return.types';
 import { formatMoney } from './exchange-return.types';
 import { refundAmount } from '../../../../domain/rules/exchange-rules';
+import type { ExchangeQuoteEntity } from '../../../../domain/entities/exchange.entity';
+import { Money } from '@/shared/domain/value-objects/money';
 import { useCurrencySymbol } from '@/modules/auth/presentation/hooks/useCurrencySymbol';
 import { PaymentMethodPicker, PaymentReferenceInput, type PaymentMethodEntity } from '@/modules/payment-methods';
+
+/** Lo que dice la cotización de una prenda nueva: puede venir en varias líneas (parte al precio pagado y parte no). */
+function priceOf(quote: ExchangeQuoteEntity | undefined, variantId: string) {
+  const lines = quote?.lines.filter((line) => line.variantId === variantId);
+  if (!lines?.length) return undefined;
+  return {
+    total: Money.sum(lines.map((line) => Money.of(line.total))).toNumber(),
+    keptUnits: lines.filter((line) => line.keepsPaidPrice).reduce((units, line) => units + line.quantity, 0),
+  };
+}
 
 interface ExchangeItemsStepProps {
   selectedReturnItems: SaleItemRow[];
   returnQtyMap: Record<string, number>;
-  totalToReturn: number;
   newItems: NewExchangeItem[];
   scanInput: string;
   onChangeScanInput: (val: string) => void;
@@ -30,8 +41,10 @@ interface ExchangeItemsStepProps {
   onAdjustNewItemQty: (variantId: string, delta: number) => void;
   onRemoveNewItem: (variantId: string) => void;
   onUpdateNewItemDiscount: (variantId: string, type: DiscountType, inputVal: number) => void;
-  totalNewItems: number;
-  exchangeDiff: number;
+  /** Importes según el servidor; sin ellos todavía no se puede confirmar. */
+  quote: ExchangeQuoteEntity | undefined;
+  isQuoting: boolean;
+  quoteError: string | null;
   reason: string;
   onChangeReason: (val: string) => void;
   onConfirmExchange: () => void;
@@ -46,7 +59,6 @@ interface ExchangeItemsStepProps {
 export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
   selectedReturnItems,
   returnQtyMap,
-  totalToReturn,
   newItems,
   scanInput,
   onChangeScanInput,
@@ -56,8 +68,9 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
   onAdjustNewItemQty,
   onRemoveNewItem,
   onUpdateNewItemDiscount,
-  totalNewItems,
-  exchangeDiff,
+  quote,
+  isQuoting,
+  quoteError,
   reason,
   onChangeReason,
   onConfirmExchange,
@@ -69,6 +82,7 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
   onChangeReferenceText,
 }) => {
   const currencySymbol = useCurrencySymbol();
+  const difference = quote?.difference ?? 0;
   return (
     <div className="flex flex-col gap-3">
       {/* Returned items (negative) */}
@@ -120,7 +134,9 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
               const discountType = item.discountType || DiscountType.PERCENTAGE;
               const discountRate = item.discountRate || 0;
               const unitDiscount = item.discountAmount || 0;
-              const lineTotal = Math.max(0, (item.price - unitDiscount) * item.quantity);
+              const priced = priceOf(quote, item.variantId);
+              // Con todas sus unidades cubiertas por lo devuelto, un descuento no cambiaría nada
+              const allKept = priced !== undefined && priced.keptUnits >= item.quantity;
 
               return (
                 <div key={item.variantId} className="flex items-center gap-3 rounded-lg bg-indigo-500/8 border border-indigo-500/20 px-3.5 py-2.5">
@@ -133,17 +149,23 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
                         </span>
                       )}
                       {item.attributes && <span className="text-xs text-muted-foreground">{item.attributes}</span>}
-                      <span className="text-xs font-mono text-muted-foreground">· {formatMoney(item.price)} c/u</span>
-                      {unitDiscount > 0 && (
+                      {/* El precio de lista queda tachado si no es lo que se va a cobrar */}
+                      <span className={`text-xs font-mono text-muted-foreground ${allKept ? 'line-through' : ''}`}>· {formatMoney(item.price)} c/u</span>
+                      {unitDiscount > 0 && !allKept && (
                         <span className="text-xs font-mono text-emerald-400 font-medium">
                           (-{formatMoney(unitDiscount * item.quantity)})
                         </span>
                       )}
                     </div>
+                    {priced !== undefined && priced.keptUnits > 0 && (
+                      <p className="mt-1 text-xs font-medium text-emerald-600">
+                        {allKept ? 'Mismo producto: se respeta lo pagado' : `${priced.keptUnits} de ${item.quantity} con el precio ya pagado`}
+                      </p>
+                    )}
                   </div>
 
                   {/* Discount pill */}
-                  <div
+                  {!allKept && <div
                     className="flex items-center bg-background/80 border border-border rounded-lg h-7 px-1 shadow-xs shrink-0"
                     title={discountType === DiscountType.PERCENTAGE ? 'Descuento (%)' : `Precio Especial (${currencySymbol})`}
                   >
@@ -175,7 +197,7 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
                       }}
                       className="w-10 h-6 text-xs font-mono text-right bg-transparent text-foreground focus:outline-none pr-0.5"
                     />
-                  </div>
+                  </div>}
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
@@ -194,7 +216,7 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
                       <Plus className="w-2.5 h-2.5" />
                     </button>
                   </div>
-                  <p className="text-sm font-semibold text-indigo-400 shrink-0 w-16 text-right">+{formatMoney(lineTotal)}</p>
+                  <p className="text-sm font-semibold text-indigo-400 shrink-0 w-16 text-right">{priced ? `+${formatMoney(priced.total)}` : '…'}</p>
                   <button
                     type="button"
                     onClick={() => onRemoveNewItem(item.variantId)}
@@ -217,30 +239,42 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
       </div>
 
       {/* Difference summary */}
-      {newItems.length > 0 && (
+      {newItems.length > 0 && quoteError && (
+        <p role="alert" className="flex items-center gap-2 text-xs text-rose-600 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          {quoteError}
+        </p>
+      )}
+      {newItems.length > 0 && !quote && isQuoting && (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          Calculando los importes…
+        </p>
+      )}
+      {newItems.length > 0 && quote && (
         <div className={`rounded-xl px-4 py-3 border ${
-          exchangeDiff > 0
+          difference > 0
             ? 'bg-emerald-500/10 border-emerald-500/25'
-            : exchangeDiff < 0
+            : difference < 0
             ? 'bg-rose-500/10 border-rose-500/25'
             : 'bg-muted/50 border-border'
         }`}>
           <div className="flex justify-between text-xs text-muted-foreground mb-1">
             <span>Devuelto</span>
-            <span className="text-rose-500 font-medium">-{formatMoney(totalToReturn)}</span>
+            <span className="text-rose-500 font-medium">-{formatMoney(quote.returnedTotal)}</span>
           </div>
           <div className="flex justify-between text-xs text-muted-foreground mb-2">
             <span>Nuevos artículos</span>
-            <span className="text-indigo-400 font-medium">+{formatMoney(totalNewItems)}</span>
+            <span className="text-indigo-400 font-medium">+{formatMoney(quote.newTotal)}</span>
           </div>
-          <div className="flex justify-between items-center border-t border-border pt-2">
+          <div aria-label="Diferencia del cambio" className="flex justify-between items-center border-t border-border pt-2">
             <p className="text-sm font-semibold text-foreground">
-              {exchangeDiff > 0 ? 'Cliente paga' : exchangeDiff < 0 ? 'Devolver al cliente' : 'Sin diferencia'}
+              {difference > 0 ? 'Cliente paga' : difference < 0 ? 'Devolver al cliente' : 'Sin diferencia'}
             </p>
             <p className={`text-lg font-bold ${
-              exchangeDiff > 0 ? 'text-emerald-500' : exchangeDiff < 0 ? 'text-rose-500' : 'text-foreground'
+              difference > 0 ? 'text-emerald-500' : difference < 0 ? 'text-rose-500' : 'text-foreground'
             }`}>
-              {exchangeDiff === 0 ? '$0.00' : formatMoney(Math.abs(exchangeDiff))}
+              {formatMoney(Math.abs(difference))}
             </p>
           </div>
         </div>
@@ -253,13 +287,14 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
         </div>
       )}
 
-      {newItems.length > 0 && (
+      {newItems.length > 0 && difference !== 0 && (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground font-semibold">
-            {exchangeDiff < 0 ? '¿Cómo devuelves la diferencia?' : '¿Cómo se paga la diferencia?'}
+            {difference < 0 ? '¿Cómo devuelves la diferencia?' : '¿Cómo se paga la diferencia?'}
           </p>
           <PaymentMethodPicker methods={methods} selectedCode={selectedMethod?.code} onSelect={onSelectMethod} label="Método de la diferencia" />
-          <PaymentReferenceInput method={selectedMethod} value={referenceText} onChange={onChangeReferenceText} />
+          {/* La referencia es del dinero que entra: si el cliente no paga, no hay ninguna */}
+          {difference > 0 && <PaymentReferenceInput method={selectedMethod} value={referenceText} onChange={onChangeReferenceText} />}
         </div>
       )}
 
@@ -282,7 +317,7 @@ export const ExchangeItemsStep: React.FC<ExchangeItemsStepProps> = ({
       <button
         type="button"
         onClick={onConfirmExchange}
-        disabled={isProcessing || newItems.length === 0}
+        disabled={isProcessing || isQuoting || !quote || newItems.length === 0}
         className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold disabled:opacity-50 transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
       >
         {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}

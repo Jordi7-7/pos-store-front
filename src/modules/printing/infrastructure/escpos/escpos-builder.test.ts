@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PaymentMethodType } from '@/shared/domain/enums/payments';
 import type { ClosingTicketData, TicketSaleData } from '../../domain/entities/ticket';
-import { buildCalibrationBytes, buildClosingReceiptBytes, buildSaleReceiptBytes } from './escpos-builder';
+import { buildCalibrationBytes, buildClosingReceiptBytes, buildExchangeReceiptBytes, buildSaleReceiptBytes } from './escpos-builder';
 import { parseEscPosBytes } from './escpos-parser';
 
 /** Los comandos ESC/POS son bytes de control; el texto es ASCII/CP850, así que se lee como latin1. */
@@ -99,6 +99,48 @@ describe('métodos de pago en los tickets', () => {
     expect(text).toMatch(/Devoluciones Efec: +-\$10\.00/);
     expect(text).toMatch(/Devoluciones\/Reemb: +-\$60\.00/);
     expect(text).toMatch(/Ventas Banco: +\$30\.00/);
+  });
+});
+
+describe('comprobante de un cambio de prenda', () => {
+  const exchange = {
+    branchName: 'Matriz',
+    createdAt: '29/11/2026 17:30',
+    userName: 'Ana',
+    clientName: 'Consumidor Final',
+    originalInvoiceNumber: '001-001-000000001',
+    newInvoiceNumber: '001-001-000000007',
+    returned: [{ sku: 'CAM-M', productName: 'Camisa', quantity: 1, amount: 9 }],
+    returnedTotal: 9,
+    taken: [{ sku: 'CHOM', productName: 'Chompa', quantity: 2, price: 25, lineDiscount: 5 }],
+    newTotal: 45,
+    difference: 36,
+  };
+  const print = (data = exchange) =>
+    parseEscPosBytes(buildExchangeReceiptBytes(data, { format: { currencyCode: 'USD', locale: 'es-EC' }, openDrawer: false, cutPaper: false }), '58mm');
+  const text = (data = exchange) => print(data).lines.map((line) => line.text.trim()).join('\n');
+
+  it('muestra las dos ventas, lo que devuelve, lo que lleva y lo que paga', () => {
+    const ticket = text();
+
+    expect(ticket).toMatch(/COMPROBANTE DE CAMBIO/);
+    expect(ticket).toMatch(/VENTA ORIGINAL:\n001-001-000000001\nVENTA NUEVA:\n001-001-000000007/);
+    expect(ticket).toMatch(/DEVUELVE\nCAM-M CAMISA\n1 und\. +-\$ ?9,00/);
+    expect(ticket).toMatch(/LLEVA\nCHOM CHOMPA\n2 x \$ ?25,00 +\$ ?50,00\nDesc\.: +-\$ ?5,00/);
+    expect(ticket).toMatch(/Total devuelto: +-\$ ?9,00\nTotal nuevo: +\$ ?45,00/);
+    expect(ticket).toMatch(/CLIENTE PAGA: +\$ ?36,00/);
+  });
+
+  it('dice si se le devuelve dinero o no hay diferencia, y no imprime el método de pago', () => {
+    expect(text({ ...exchange, difference: -4 })).toMatch(/SE DEVUELVE: +\$ ?4,00/);
+    expect(text({ ...exchange, difference: 0 })).toMatch(/SIN DIFERENCIA: +\$ ?0,00/);
+    expect(text()).not.toMatch(/Efectivo|Tarjeta/i);
+  });
+
+  it('ninguna línea se pasa del ancho de un papel de 58 mm', () => {
+    const { lines, maxCols } = print();
+
+    expect(lines.filter((line) => line.text.length > maxCols)).toEqual([]);
   });
 });
 

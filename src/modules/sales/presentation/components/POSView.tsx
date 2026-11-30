@@ -31,6 +31,8 @@ import { AperturaModal } from './pos/AperturaModal';
 import { EgresoModal } from './pos/EgresoModal';
 import { CierreModal } from './pos/CierreModal';
 import { ExchangeReturnModal } from './pos/ExchangeReturnModal';
+import { ExchangeTicketModal } from '../../../printing/presentation/components/ExchangeTicketModal';
+import { useExchangeTicket } from '../hooks/exchange/useExchangeTicket';
 
 interface POSViewProps {
   activeSession?: ActiveCashSessionEntity | null;
@@ -52,6 +54,8 @@ export const POSView: React.FC<POSViewProps> = ({ activeSession: externalActiveS
   const payments = usePOSPayments(cart.cartTotal, paymentMethods);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const exchangeTicket = useExchangeTicket();
 
   const sale = usePOSSale({
     branchId: selectedBranchId,
@@ -180,6 +184,10 @@ export const POSView: React.FC<POSViewProps> = ({ activeSession: externalActiveS
         returnFocusTo={searchInputRef}
       />
 
+      {exchangeTicket.preview && (
+        <ExchangeTicketModal exchange={exchangeTicket.preview} onClose={exchangeTicket.closePreview} tenantRuc={tenant?.ruc || ''} returnFocusTo={searchInputRef} />
+      )}
+
       {shift.isAperturaModalOpen && (
         <AperturaModal
           isOpen
@@ -240,6 +248,7 @@ export const POSView: React.FC<POSViewProps> = ({ activeSession: externalActiveS
         <ExchangeReturnModal
           isOpen
           onClose={() => shift.setIsExchangeReturnModalOpen(false)}
+          onExchanged={exchangeTicket.printExchange}
           activeSession={shift.activeSession}
           branchId={selectedBranchId}
           cashSessionId={shift.activeSession?.id || ''}

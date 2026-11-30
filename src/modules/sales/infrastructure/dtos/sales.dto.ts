@@ -1,3 +1,5 @@
+import type { ExchangeReceiptDTO } from './exchange.dto';
+
 export interface SaleItemDTO {
   variantId: string;
   quantity: number;
@@ -66,6 +68,8 @@ export interface SaleRefundDTO {
 }
 
 export interface SaleDetailDTO {
+  /** Un servidor anterior no lo manda. */
+  exchanges?: ExchangeReceiptDTO[];
   id: string;
   invoiceNumber: string;
   total: number;

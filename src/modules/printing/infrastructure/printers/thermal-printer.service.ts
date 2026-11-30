@@ -1,4 +1,5 @@
 import {
+  buildExchangeReceiptBytes,
   buildSaleReceiptBytes,
   buildClosingReceiptBytes,
   buildCalibrationBytes,
@@ -7,7 +8,7 @@ import {
 } from '../escpos/escpos-builder';
 import { resolvePrintLayout, type PrintLayout } from '../../domain/rules/print-layout';
 import type { TicketPrinter } from '../../application/ports/ticket-printer';
-import type { ClosingTicketData, TicketFormat, TicketSaleData } from '../../domain/entities/ticket';
+import type { ClosingTicketData, TicketExchangeData, TicketFormat, TicketSaleData } from '../../domain/entities/ticket';
 import { portRegistry } from './port-registry';
 import { getSerial, type SerialPortLike } from './web-serial';
 import { isDevicePickerCancelled, NO_PRINTER_CONFIGURED } from '../../domain/rules/device-error';
@@ -144,6 +145,24 @@ class ThermalPrinterService implements TicketPrinter {
   ): Promise<boolean> {
     const config = this.getConfig();
     const bytes = buildSaleReceiptBytes(saleData, {
+      ...layoutOf(config),
+      openDrawer: config.openDrawer,
+      cutPaper: config.cutPaper,
+      tenantRuc: extraOptions.tenantRuc,
+      format: extraOptions.format,
+    });
+
+    await this.sendRawBytes(bytes);
+    return true;
+  }
+
+  /** Imprime el comprobante de un cambio de prenda */
+  async printExchangeTicket(
+    exchange: TicketExchangeData,
+    extraOptions: { tenantRuc?: string; format: TicketFormat }
+  ): Promise<boolean> {
+    const config = this.getConfig();
+    const bytes = buildExchangeReceiptBytes(exchange, {
       ...layoutOf(config),
       openDrawer: config.openDrawer,
       cutPaper: config.cutPaper,

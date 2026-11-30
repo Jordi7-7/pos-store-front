@@ -1,7 +1,7 @@
 import { DiscountType } from '@/modules/sales/domain/enums';
 import { describe, expect, it, vi } from 'vitest';
 import { PaymentMethod } from '../../domain/enums';
-import { CheckoutAttempt } from '../../domain/rules/checkout-attempt';
+import { RequestAttempt } from '../../domain/rules/request-attempt';
 import { Checkout, CheckoutError, type CheckoutCommand } from './checkout';
 import type { SalesRepository } from '../ports/sales.repository';
 import { SalePricingError } from '../../domain/rules/sale-pricing';
@@ -9,7 +9,7 @@ import { SalePricingError } from '../../domain/rules/sale-pricing';
 function setup() {
   let n = 0;
   const processSale = vi.fn<SalesRepository['processSale']>(async () => ({ id: 's1', invoiceNumber: '001-001-000000001' }));
-  const checkout = new Checkout({ processSale }, new CheckoutAttempt(() => `req-${++n}-aaaaaaaa`));
+  const checkout = new Checkout({ processSale }, new RequestAttempt(() => `req-${++n}-aaaaaaaa`));
   return { checkout, processSale };
 }
 

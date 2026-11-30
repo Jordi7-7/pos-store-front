@@ -5,6 +5,7 @@ import { Loader2, Printer, RotateCcw } from 'lucide-react';
 import { PaymentMethodIcon } from '@/modules/payment-methods';
 import { useSaleByInvoice } from '../hooks/useSaleDetail';
 import { ThermalTicketModal } from '../../../printing/presentation/components/ThermalTicketModal';
+import { SaleExchanges } from './SaleExchanges';
 import { useTenant } from '@/modules/auth/presentation/hooks/useSession';
 import { SALE_STATUS_BADGE, toTicketSaleData, type SaleDetailItemVM, type SaleDetailVM, type SaleRefundVM } from '../view-models/sale.vm';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
@@ -212,6 +213,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({ invoiceNumber,
                   {isMobile ? <ItemsCards items={sale.items} discount={fmt.money} /> : <ItemsTable items={sale.items} discount={fmt.money} />}
                 </section>
                 <PaymentsAndSummary sale={sale} />
+                {sale.exchanges.length > 0 && <SaleExchanges saleId={sale.id} exchanges={sale.exchanges} tenantRuc={publicTenant?.ruc || ''} />}
                 {sale.refunds.length > 0 && <Refunds refunds={sale.refunds} />}
               </div>
             )}

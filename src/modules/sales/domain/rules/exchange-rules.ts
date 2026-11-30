@@ -1,7 +1,7 @@
 import { Money } from '@/shared/domain/value-objects/money';
 
 /**
- * Importes de una devolución o cambio, con paridad con el backend
+ * Importes de una devolución, con paridad con el backend
  * (`pos-store/src/modules/sales/domain/services/refund-plan.ts`): se devuelve lo que el cliente
  * PAGÓ por la línea (con el descuento global ya prorrateado), no el precio menos el descuento de línea.
  */
@@ -34,26 +34,4 @@ export function refundAmount(item: RefundableItem, quantity: number): number {
 /** Total a devolver por las cantidades elegidas por línea (`quantities[saleItemId]`). */
 export function returnTotal(items: ReadonlyArray<RefundableItem & { saleItemId: string }>, quantities: Readonly<Record<string, number>>): number {
   return Money.sum(items.map((item) => Money.of(refundAmount(item, quantities[item.saleItemId] ?? 0)))).toNumber();
-}
-
-export interface ExchangeLine {
-  price: number;
-  quantity: number;
-  /** Descuento por unidad. */
-  discountAmount?: number;
-}
-
-/** Total de los productos nuevos de un cambio (cada línea, con su descuento, nunca por debajo de 0). */
-export function newItemsTotal(lines: readonly ExchangeLine[]): number {
-  return Money.sum(
-    lines.map((line) => {
-      const net = Money.ofLine(line.price, line.quantity).minus(Money.ofLine(line.discountAmount ?? 0, line.quantity));
-      return net.isNegative() ? Money.ZERO : net;
-    }),
-  ).toNumber();
-}
-
-/** Diferencia del cambio: positiva si el cliente paga, negativa si se le devuelve dinero. */
-export function exchangeDifference(newTotal: number, returnTotal: number): number {
-  return Money.of(newTotal).minus(Money.of(returnTotal)).toNumber();
 }

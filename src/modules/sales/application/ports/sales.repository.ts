@@ -1,3 +1,4 @@
+import type { ExchangeQuoteEntity, ExchangeReceiptEntity } from '../../domain/entities/exchange.entity';
 import type { SaleDetailEntity, SaleSummaryEntity } from '../../domain/entities/sale.entity';
 
 export interface ProcessSaleItem {
@@ -45,6 +46,27 @@ export interface ProcessRefundInput {
   items: Array<{ variantId: string; saleItemId?: string; quantity: number }>;
   /** Con qué método se devuelve el dinero; sin él, efectivo. */
   paymentMethod?: string;
+  /** Clave de idempotencia por intento: un reintento no devuelve otra vez. */
+  clientRequestId?: string;
+}
+
+/** Qué se devuelve y qué se lleva en un cambio de prenda. */
+export interface ExchangeContentInput {
+  branchId: string;
+  originalSaleId: string;
+  returned: ProcessRefundInput['items'];
+  newItems: ProcessSaleItem[];
+}
+
+export interface CreateExchangeInput extends ExchangeContentInput {
+  cashSessionId: string;
+  /** La diferencia mostrada al cliente: si el servidor calcula otra, no registra nada. */
+  expectedDifference: number;
+  clientRequestId: string;
+  reason?: string;
+  /** Por dónde entra o sale la diferencia. */
+  paymentMethod?: string;
+  referenceNumber?: string;
 }
 
 export interface SalesQuery {
@@ -71,4 +93,7 @@ export interface SalesRepository {
   list(query: SalesQuery): Promise<SalesPage>;
   getByInvoice(invoiceNumber: string): Promise<SaleDetailEntity>;
   processRefund(input: ProcessRefundInput): Promise<void>;
+  /** Los importes de un cambio antes de confirmarlo. */
+  quoteExchange(input: ExchangeContentInput): Promise<ExchangeQuoteEntity>;
+  createExchange(input: CreateExchangeInput): Promise<ExchangeReceiptEntity>;
 }

@@ -12,6 +12,23 @@ export interface TicketSaleItem {
   lineDiscount?: number;
 }
 
+/** Comprobante de un cambio de prenda. */
+export interface TicketExchangeData {
+  branchName: string;
+  branchAddress?: string;
+  createdAt: string;
+  userName: string;
+  clientName: string;
+  originalInvoiceNumber: string;
+  newInvoiceNumber: string;
+  returned: Array<{ sku: string; productName: string; quantity: number; amount: number }>;
+  returnedTotal: number;
+  taken: Array<{ sku: string; productName: string; quantity: number; price: number; lineDiscount: number }>;
+  newTotal: number;
+  /** Positiva: el cliente pagó. Negativa: se le devolvió. */
+  difference: number;
+}
+
 export interface TicketSaleData {
   invoiceNumber: string;
   createdAt: string;

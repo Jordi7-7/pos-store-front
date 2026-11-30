@@ -23,6 +23,7 @@ const sale: SaleDetailEntity = {
   items: [{ saleItemId: 'i', variantId: 'v', productName: 'Camisa', sku: 'A', attributes: '', quantity: 1, refundedQty: 0, refundableQty: 1, price: 1300, cost: 500, discountAmount: 65.5, lineTotal: 1234.5 }],
   payments: [{ paymentMethod: PaymentMethod.TARJETA, paymentMethodName: 'Tarjeta', paymentMethodType: PaymentMethodType.CARD, amount: 1234.5 }],
   refunds: [{ id: 'r', paymentMethod: 'EFECTIVO', paymentMethodName: 'Efectivo', paymentMethodType: PaymentMethodType.CASH, createdAt: new Date('2026-11-05T19:00:00Z'), reason: 'x', totalRefunded: 100, items: [{ id: 'ri', variantId: 'v', sku: 'A', productName: 'Camisa', quantity: 1, priceRefunded: 100 }] }],
+  exchanges: [],
   totalPieces: 1,
 };
 

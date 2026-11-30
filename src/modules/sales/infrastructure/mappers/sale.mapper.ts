@@ -1,3 +1,4 @@
+import { toExchangeReceiptEntity } from './exchange.mapper';
 import type { PaginatedSaleSummaryDTO, SaleDetailDTO, SaleDetailItemDTO } from '../dtos/sales.dto';
 import type { SaleSummaryEntity, SaleDetailEntity, SaleDetailItemEntity } from '../../domain/entities/sale.entity';
 import { SaleStatus } from '../../domain/enums';
@@ -109,6 +110,7 @@ export const toSaleDetailEntity = (dto: SaleDetailDTO): SaleDetailEntity => {
     items,
     payments,
     refunds,
+    exchanges: (dto.exchanges || []).map(toExchangeReceiptEntity),
     totalPieces,
   };
 };

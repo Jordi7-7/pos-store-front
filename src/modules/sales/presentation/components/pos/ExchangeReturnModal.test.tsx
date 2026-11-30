@@ -4,11 +4,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { backpack } from '@/test/fixtures/backpack';
 import { ExchangeReturnModal } from './ExchangeReturnModal';
 
-const { toast, searchPos, refundSale, exchangeProducts } = vi.hoisted(() => ({
+const { toast, searchPos, refundSale, exchangeProducts, quoted, refreshQuote } = vi.hoisted(() => ({
   toast: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
   searchPos: vi.fn(),
   refundSale: vi.fn(),
   exchangeProducts: vi.fn(),
+  /** Lo que responderá la cotización del servidor: la diferencia y cuántas unidades respetan lo pagado. */
+  quoted: { difference: 0, keptUnits: 0 },
+  refreshQuote: vi.fn(),
+}));
+vi.mock('../../hooks/exchange/useExchangeQuote', () => ({
+  useExchangeQuote: (content: { newItems: Array<{ variantId: string; quantity: number; price: number }> } | null) => ({
+    quote: content
+      ? {
+          returnedTotal: 10,
+          newTotal: 10 + quoted.difference,
+          difference: quoted.difference,
+          lines: content.newItems.map((item) => ({ ...item, discountAmount: 0, total: 10 + quoted.difference, keepsPaidPrice: quoted.keptUnits > 0 })),
+        }
+      : undefined,
+    isQuoting: false,
+    quoteError: null,
+    refreshQuote,
+  }),
 }));
 const sale = vi.hoisted(() => ({
   id: 's1',
@@ -53,22 +71,23 @@ const scanned = (sku: string) => ({
 /** Llega al paso de elegir entre devolver el dinero o cambiar, con una unidad seleccionada. */
 async function openModes() {
   const onClose = vi.fn();
-  render(<ExchangeReturnModal isOpen onClose={onClose} activeSession={null} branchId="b1" cashSessionId="c1" />);
+  const onExchanged = vi.fn();
+  render(<ExchangeReturnModal isOpen onClose={onClose} onExchanged={onExchanged} activeSession={null} branchId="b1" cashSessionId="c1" />);
   await userEvent.type(screen.getByPlaceholderText(/Ej:/), '001-001-000000001{Enter}');
   await screen.findByText('Camisa');
   const addUnit = document.querySelector('.lucide-plus')?.closest('button');
   if (!addUnit) throw new Error('No está el botón para sumar una unidad a devolver');
   await userEvent.click(addUnit);
   await userEvent.click(screen.getByRole('button', { name: /Continuar/ }));
-  return { onClose };
+  return { onClose, onExchanged };
 }
 
 /** Llega al paso de escanear las prendas que se lleva el cliente. */
 async function openExchange() {
-  const { onClose } = await openModes();
+  const { onClose, onExchanged } = await openModes();
   await userEvent.click(screen.getByRole('button', { name: /Cambio de Prenda/ }));
   const scan = (code: string) => userEvent.type(screen.getByPlaceholderText(/Escanear/), `${code}{Enter}`);
-  return { onClose, scan };
+  return { onClose, onExchanged, scan };
 }
 
 describe('escanear en un cambio de mercancía', () => {
@@ -144,18 +163,63 @@ describe('por dónde vuelve o se paga el dinero', () => {
     expect(refundSale).toHaveBeenCalledWith(expect.objectContaining({ saleId: 's1', paymentMethod: 'EFECTIVO' }));
   });
 
-  it('en un cambio envía el método de la diferencia y su referencia', async () => {
+  /** Llega a confirmar un cambio con una prenda escaneada y la cotización indicada. */
+  async function openQuotedExchange(quote: { difference: number; keptUnits?: number }) {
+    Object.assign(quoted, { keptUnits: 0, ...quote });
     searchPos.mockResolvedValue({ kind: 'variants', variants: [scanned('GOR-ROJO')] });
-    const { scan } = await openExchange();
-    await scan('GOR-ROJO');
+    const opened = await openExchange();
+    await opened.scan('GOR-ROJO');
     await screen.findByText('SKU: GOR-ROJO');
     // Tras agregar, el cursor vuelve al buscador un instante después: si no se espera, puede quitárselo a la referencia a medio escribir
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText(/Escanear/)));
+    return opened;
+  }
+
+  it('si el cliente paga, envía la diferencia mostrada con su método y referencia, y entrega el comprobante', async () => {
+    const receipt = { id: 'x', difference: 5 };
+    exchangeProducts.mockResolvedValue(receipt);
+    const { onClose, onExchanged } = await openQuotedExchange({ difference: 5 });
+    expect(screen.getByLabelText('Diferencia del cambio').textContent).toBe('Cliente paga$5.00');
 
     await choose('Método de la diferencia', 'Banco');
     await userEvent.type(screen.getByLabelText('Número de referencia'), '4455');
     await userEvent.click(screen.getByRole('button', { name: /Confirmar Cambio/ }));
 
-    expect(exchangeProducts).toHaveBeenCalledWith(expect.objectContaining({ method: expect.objectContaining({ code: 'BANCO', requiresReference: true }), referenceNumber: '4455' }));
+    expect(exchangeProducts).toHaveBeenCalledWith(
+      expect.objectContaining({ originalSaleId: 's1', difference: 5, method: expect.objectContaining({ code: 'BANCO' }), referenceNumber: '4455' }),
+    );
+    expect(onExchanged).toHaveBeenCalledWith(receipt);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('si se le devuelve dinero elige por dónde, sin pedir referencia', async () => {
+    await openQuotedExchange({ difference: -4 });
+
+    await choose('Método de la diferencia', 'Banco');
+
+    expect(screen.getByLabelText('Diferencia del cambio').textContent).toBe('Devolver al cliente$4.00');
+    expect(screen.queryByLabelText('Número de referencia')).toBeNull();
+  });
+
+  it('un cambio del mismo producto no pide método ni deja poner descuento', async () => {
+    await openQuotedExchange({ difference: 0, keptUnits: 1 });
+
+    expect(screen.getByText('Mismo producto: se respeta lo pagado')).toBeTruthy();
+    expect(screen.getByLabelText('Diferencia del cambio').textContent).toBe('Sin diferencia$0.00');
+    expect(screen.queryByRole('radiogroup', { name: 'Método de la diferencia' })).toBeNull();
+    expect(screen.queryByTitle('Descuento (%)')).toBeNull();
+  });
+
+  it('si falla, la pantalla sigue abierta para reintentar y se vuelven a pedir los importes', async () => {
+    exchangeProducts.mockRejectedValue(new Error('sin red'));
+    const { onClose, onExchanged } = await openQuotedExchange({ difference: 0 });
+
+    await userEvent.click(screen.getByRole('button', { name: /Confirmar Cambio/ }));
+
+    await vi.waitFor(() => expect(refreshQuote).toHaveBeenCalled());
+    expect(toast.error).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onExchanged).not.toHaveBeenCalled();
+    expect(screen.getByText('SKU: GOR-ROJO')).toBeTruthy();
   });
 });

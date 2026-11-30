@@ -1,5 +1,6 @@
 import type { RecordedPaymentMethod } from '@/shared/domain/enums/payments';
 import { SaleStatus } from '../enums';
+import type { ExchangeReceiptEntity } from './exchange.entity';
 
 /** Entidades de venta: solo datos del negocio. El formato de pantalla vive en `presentation/view-models`. */
 
@@ -72,5 +73,7 @@ export interface SaleDetailEntity {
   items: SaleDetailItemEntity[];
   payments: SalePaymentEntity[];
   refunds: SaleRefundEntity[];
+  /** Cambios en los que aparece: el que creó esta venta y los que devolvieron prendas de ella. */
+  exchanges: ExchangeReceiptEntity[];
   totalPieces: number;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exchangeDifference, newItemsTotal, refundAmount, returnTotal, type RefundableItem } from './exchange-rules';
+import { refundAmount, returnTotal, type RefundableItem } from './exchange-rules';
 
 const item = (overrides: Partial<RefundableItem & { variantId: string; saleItemId: string }> = {}) => ({
   variantId: 'v1',
@@ -48,22 +48,5 @@ describe('devolución (paridad con refund-plan del backend)', () => {
       item({ saleItemId: 'l2', variantId: 'v', quantity: 1, price: 250, lineTotal: 200 }),
     ];
     expect(returnTotal(items, { l2: 1 })).toBe(200);
-  });
-});
-
-describe('cambio', () => {
-  it('total de productos nuevos con descuentos por unidad, sin errores de coma flotante', () => {
-    expect(newItemsTotal([{ price: 0.1, quantity: 3 }])).toBe(0.3);
-    expect(newItemsTotal([{ price: 20, quantity: 2, discountAmount: 5 }, { price: 10, quantity: 1 }])).toBe(40);
-  });
-
-  it('una línea nunca resta por debajo de cero', () => {
-    expect(newItemsTotal([{ price: 10, quantity: 1, discountAmount: 15 }])).toBe(0);
-  });
-
-  it('la diferencia es positiva si paga el cliente y negativa si se le devuelve', () => {
-    expect(exchangeDifference(100, 90)).toBe(10);
-    expect(exchangeDifference(90, 100)).toBe(-10);
-    expect(exchangeDifference(0.3, 0.1)).toBe(0.2);
   });
 });

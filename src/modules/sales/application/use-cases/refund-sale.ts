@@ -1,3 +1,4 @@
+import type { RequestAttempt } from '../../domain/rules/request-attempt';
 import type { ProcessRefundInput, SalesRepository } from '../ports/sales.repository';
 
 export class RefundSaleError extends Error {
@@ -20,9 +21,15 @@ export interface RefundSaleCommand {
   paymentMethod?: string;
 }
 
-/** Devolver productos de una venta. Ignora las líneas con cantidad 0 y exige al menos una. */
+/**
+ * Devolver productos de una venta. Ignora las líneas con cantidad 0 y exige al menos una. Reintentar tras un corte de
+ * red no devuelve dos veces: va con la misma clave de intento.
+ */
 export class RefundSale {
-  constructor(private readonly repository: Pick<SalesRepository, 'processRefund'>) {}
+  constructor(
+    private readonly repository: Pick<SalesRepository, 'processRefund'>,
+    private readonly attempts: RequestAttempt,
+  ) {}
 
   async execute(command: RefundSaleCommand): Promise<void> {
     const items = command.items.filter((item) => item.quantity > 0);
@@ -36,6 +43,8 @@ export class RefundSale {
       items,
       ...(command.paymentMethod ? { paymentMethod: command.paymentMethod } : {}),
     };
-    await this.repository.processRefund(request);
+    const fingerprint = JSON.stringify(request);
+    await this.repository.processRefund({ ...request, clientRequestId: this.attempts.idFor(fingerprint) });
+    this.attempts.complete(fingerprint);
   }
 }

@@ -1,40 +1,37 @@
-import { DiscountType } from '@/modules/sales/domain/enums';
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useSaleByInvoice } from './useSaleDetail';
 import { useExchangeProducts, useRefundSale } from './useSalesMutations';
+import { useExchangeNewItems } from './exchange/useExchangeNewItems';
+import { useExchangeQuote } from './exchange/useExchangeQuote';
 import { getErrorMessage } from '@/shared/presentation/formatting/error-messages';
+import { toSaleItem } from '../../application/use-cases/checkout';
 import { ExchangeError } from '../../application/use-cases/exchange-products';
 import { RefundSaleError } from '../../application/use-cases/refund-sale';
+import type { ExchangeReceiptEntity } from '../../domain/entities/exchange.entity';
 import type { SaleDetailEntity } from '../../domain/entities/sale.entity';
-import { useVariantSearch, type PosVariableProductEntity } from '@/modules/products';
-import type {
-  ModalStep,
-  SaleItemRow,
-  NewExchangeItem,
-} from '../components/pos/exchange-return/exchange-return.types';
+import type { ModalStep, SaleItemRow } from '../components/pos/exchange-return/exchange-return.types';
 import { formatMoney } from '../components/pos/exchange-return/exchange-return.types';
-import { computeLineDiscount } from '../../domain/rules/cart-rules';
 import { activeMethods, pickMethod, refundOptions, suggestedRefundCode, usePaymentMethods } from '@/modules/payment-methods';
-import { combinationLabel, readExchangeScan } from '../../domain/rules/exchange-scan';
-import type { CartProductRef, CartVariantRef } from '../../domain/entities/cart-item';
-import { exchangeDifference, newItemsTotal, returnTotal } from '../../domain/rules/exchange-rules';
+import { returnTotal } from '../../domain/rules/exchange-rules';
 
 interface UseExchangeReturnProps {
   branchId: string;
   cashSessionId: string;
   onClose: () => void;
+  /** Con el cambio ya registrado, para imprimir su comprobante. */
+  onExchanged?: (receipt: ExchangeReceiptEntity) => void;
 }
 
 export function useExchangeReturn({
   branchId,
   cashSessionId,
   onClose,
+  onExchanged,
 }: UseExchangeReturnProps) {
   const { fetchSale } = useSaleByInvoice();
   const { refundSale, isRefunding } = useRefundSale();
   const { exchangeProducts, isExchanging } = useExchangeProducts();
-  const { searchPos } = useVariantSearch();
 
   // Modal flow state
   const [step, setStep] = useState<ModalStep>('search');
@@ -54,13 +51,8 @@ export function useExchangeReturn({
   const [chosenExchangeCode, setExchangeCode] = useState<string>();
   const [referenceText, setReferenceText] = useState('');
 
-  // Exchange items
-  const [newItems, setNewItems] = useState<NewExchangeItem[]>([]);
-  const [scanInput, setScanInput] = useState('');
-  const [isScanLoading, setIsScanLoading] = useState(false);
-  const scanRef = useRef<HTMLInputElement>(null);
-  /** Producto escaneado por su SKU base, a la espera de que se elija la variante. */
-  const [variantChoice, setVariantChoice] = useState<PosVariableProductEntity | null>(null);
+  const items = useExchangeNewItems(branchId);
+  const { newItems, reset: resetNewItems } = items;
 
   const reset = useCallback(() => {
     setStep('search');
@@ -68,13 +60,11 @@ export function useExchangeReturn({
     setFoundSale(null);
     setReturnQtyMap({});
     setReason('');
-    setNewItems([]);
-    setScanInput('');
-    setVariantChoice(null);
+    resetNewItems();
     setRefundCode(undefined);
     setExchangeCode(undefined);
     setReferenceText('');
-  }, []);
+  }, [resetNewItems]);
 
   const handleClose = useCallback(() => {
     reset();
@@ -130,114 +120,20 @@ export function useExchangeReturn({
     setReferenceText('');
   };
 
-  const focusScan = useCallback(() => {
-    setTimeout(() => scanRef.current?.focus(), 100);
-  }, []);
-
-  const addNewItem = useCallback((item: Omit<NewExchangeItem, 'quantity'>) => {
-    setNewItems((prev) => {
-      const existing = prev.find((x) => x.variantId === item.variantId);
-      if (existing) {
-        return prev.map((x) => (x.variantId === item.variantId ? { ...x, quantity: x.quantity + 1 } : x));
-      }
-      return [...prev, { ...item, quantity: 1 }];
-    });
-    toast.success(`${item.productName} agregado`);
-  }, []);
-
-  // Scan new items
-  const handleScanKeyPress = useCallback(
-    async (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key !== 'Enter') return;
-      const code = scanInput.trim();
-      if (!code) return;
-      setScanInput('');
-      setIsScanLoading(true);
-      let choosing = false;
-      try {
-        const scan = readExchangeScan(await searchPos(code, branchId), code);
-        if (scan.kind === 'choose') {
-          choosing = true;
-          setVariantChoice(scan.product);
-        } else if (scan.kind === 'variant') {
-          const { variant } = scan;
-          addNewItem({
-            variantId: variant.id,
-            productName: variant.productName,
-            sku: variant.sku,
-            attributes: combinationLabel(variant.attributes),
-            price: variant.salePrice,
-          });
-        } else {
-          toast.error(scan.kind === 'ambiguous' ? `El código "${code}" es de varios productos. Escribe el SKU de la prenda.` : `Producto no encontrado: ${code}`);
-        }
-      } catch (error) {
-        toast.error(getErrorMessage(error, `No se pudo buscar el código "${code}".`));
-      } finally {
-        setIsScanLoading(false);
-        // Con la elección abierta el foco es suyo
-        if (!choosing) focusScan();
-      }
-    },
-    [scanInput, branchId, searchPos, addNewItem, focusScan],
-  );
-
-  /** La variante elegida de un producto escaneado por su SKU base. */
-  const handleChooseVariant = useCallback(
-    (product: CartProductRef, variant: CartVariantRef) => {
-      addNewItem({
-        variantId: variant.id,
-        productName: product.name,
-        sku: variant.sku,
-        attributes: combinationLabel(variant.attributes),
-        price: variant.salePrice,
-      });
-    },
-    [addNewItem],
-  );
-
-  const closeVariantChoice = useCallback(() => {
-    setVariantChoice(null);
-    focusScan();
-  }, [focusScan]);
-
-  const adjustNewItemQty = useCallback((variantId: string, delta: number) => {
-    setNewItems((prev) =>
-      prev
-        .map((x) => (x.variantId === variantId ? { ...x, quantity: x.quantity + delta } : x))
-        .filter((x) => x.quantity > 0),
-    );
-  }, []);
-
-  const removeNewItem = useCallback((variantId: string) => {
-    setNewItems((prev) => prev.filter((x) => x.variantId !== variantId));
-  }, []);
-
-  const handleUpdateNewItemDiscount = useCallback((variantId: string, type: DiscountType, inputVal: number) => {
-    const target = newItems.find((item) => item.variantId === variantId);
-    if (!target) return;
-
-    const result = computeLineDiscount(target.price, type, inputVal);
-    if (result.clamped === 'MAX_PERCENT') toast.warning('El descuento por producto no puede superar el 100%');
-    if (result.clamped === 'ABOVE_PRICE') {
-      toast.warning(`El precio de venta no puede superar el precio original (${formatMoney(target.price)})`);
-    }
-    setNewItems((prev) =>
-      prev.map((item) =>
-        item.variantId === variantId
-          ? { ...item, discountType: result.discountType, discountRate: result.discountRate, discountAmount: result.discountAmount }
-          : item,
-      ),
-    );
-  }, [newItems]);
-
-  const totalNewItems = newItemsTotal(newItems);
-  const exchangeDiff = exchangeDifference(totalNewItems, totalToReturn);
-
   const returnedItems = useMemo(
     () => selectedReturnItems.map((item: SaleItemRow) => ({ variantId: item.variantId, saleItemId: item.saleItemId, quantity: returnQtyMap[item.saleItemId] ?? 0 })),
     [selectedReturnItems, returnQtyMap],
   );
+
+  // Los importes del cambio los calcula el servidor, con las mismas reglas con las que lo registrará
+  const quoteContent = useMemo(
+    () =>
+      step === 'exchange' && foundSale && returnedItems.length > 0 && newItems.length > 0
+        ? { branchId, originalSaleId: foundSale.id, returned: returnedItems, newItems: newItems.map(toSaleItem) }
+        : null,
+    [step, foundSale, returnedItems, newItems, branchId],
+  );
+  const { quote, isQuoting, quoteError, refreshQuote } = useExchangeQuote(quoteContent);
 
   /** Los avisos de las reglas del caso de uso se muestran tal cual; el resto, por su código de error. */
   const failureMessage = (err: unknown, fallback: string): string =>
@@ -257,34 +153,36 @@ export function useExchangeReturn({
 
   // Confirm Exchange
   const handleConfirmExchange = useCallback(async () => {
-    if (!foundSale || !exchangeMethod || selectedReturnItems.length === 0 || newItems.length === 0) return;
+    if (!foundSale || !quote || newItems.length === 0) return;
     try {
-      await exchangeProducts({
+      const receipt = await exchangeProducts({
         branchId,
         cashSessionId,
-        saleId: foundSale.id,
-        customerId: foundSale.customerId,
+        originalSaleId: foundSale.id,
         returned: returnedItems,
-        reason,
         newLines: newItems,
+        reason,
+        difference: quote.difference,
         method: exchangeMethod,
         referenceNumber: referenceText,
       });
 
-      const msg =
-        exchangeDiff > 0
-          ? `Cambio completado. Cliente paga diferencia: ${formatMoney(exchangeDiff)} con ${exchangeMethod.name}`
-          : exchangeDiff < 0
-          ? `Cambio completado. Devolver al cliente: ${formatMoney(Math.abs(exchangeDiff))} por ${exchangeMethod.name}`
-          : 'Cambio completado. Sin diferencia.';
-      toast.success(msg);
+      const settled = `${formatMoney(Math.abs(receipt.difference))} con ${exchangeMethod?.name ?? 'Efectivo'}`;
+      toast.success(
+        receipt.difference > 0
+          ? `Cambio completado. Cliente paga diferencia: ${settled}`
+          : receipt.difference < 0
+          ? `Cambio completado. Devolver al cliente: ${settled}`
+          : 'Cambio completado. Sin diferencia.',
+      );
       handleClose();
+      onExchanged?.(receipt);
     } catch (err) {
+      // La pantalla sigue abierta: reintentar es seguro, el servidor no repite un cambio ya hecho
       toast.error(failureMessage(err, 'Error al procesar el cambio'), { duration: 10000 });
-      // Si la devolución ya se registró, esta venta ya no tiene esas unidades por devolver
-      if (err instanceof ExchangeError && err.code === 'REFUND_DONE_SALE_FAILED') handleClose();
+      void refreshQuote();
     }
-  }, [foundSale, exchangeMethod, referenceText, selectedReturnItems, newItems, branchId, cashSessionId, reason, returnedItems, exchangeDiff, exchangeProducts, handleClose]);
+  }, [foundSale, quote, newItems, exchangeMethod, referenceText, branchId, cashSessionId, returnedItems, reason, exchangeProducts, handleClose, onExchanged, refreshQuote]);
 
   const isProcessing = isRefunding || isExchanging;
 
@@ -303,20 +201,10 @@ export function useExchangeReturn({
     totalToReturn,
     reason,
     setReason,
-    newItems,
-    scanInput,
-    setScanInput,
-    isScanLoading,
-    scanRef,
-    handleScanKeyPress,
-    variantChoice,
-    handleChooseVariant,
-    closeVariantChoice,
-    adjustNewItemQty,
-    removeNewItem,
-    handleUpdateNewItemDiscount,
-    totalNewItems,
-    exchangeDiff,
+    ...items,
+    quote,
+    isQuoting,
+    quoteError,
     refundMethods,
     refundMethod,
     setRefundCode,

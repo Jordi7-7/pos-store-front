@@ -1,5 +1,5 @@
 import { numeroALetras } from 'numero-a-letras-es';
-import type { ClosingTicketData, TicketFormat, TicketSaleData } from '../../domain/entities/ticket';
+import type { ClosingTicketData, TicketExchangeData, TicketFormat, TicketSaleData } from '../../domain/entities/ticket';
 import { ticketMoney } from '../../domain/rules/ticket-money';
 import { withLeadingMinus } from '@/shared/domain/rules/format-money';
 import {
@@ -359,6 +359,55 @@ export function buildSaleReceiptBytes(
   if (options.cutPaper !== false) {
     builder.cut();
   }
+
+  return builder.encode();
+}
+
+/** Comprobante de un cambio de prenda: lo que devuelve, lo que lleva y la diferencia. */
+export function buildExchangeReceiptBytes(exchange: TicketExchangeData, options: TicketOptions): Uint8Array {
+  const money = ticketMoney(options.format);
+  const builder = new EscPosBuilder(options.paperWidth || '58mm', options);
+  const itemName = (item: { sku: string; productName: string }) => `${item.sku ? `${item.sku} ` : ''}${item.productName}`.toUpperCase();
+
+  if (options.openDrawer !== false) builder.openCashDrawer();
+
+  builder.align('center').bold(true).textSize(1, 2).line(exchange.branchName.toUpperCase()).textSize(1, 1);
+  if (options.tenantRuc) builder.line(`RFC: ${options.tenantRuc}`);
+  if (exchange.branchAddress) builder.line(exchange.branchAddress.toUpperCase());
+  builder.line('COMPROBANTE DE CAMBIO').bold(false).separator();
+
+  builder
+    .align('left')
+    .row('FECHA:', exchange.createdAt)
+    .row('VENDEDOR:', exchange.userName)
+    .row('CLIENTE:', exchange.clientName)
+    // El folio va en su propio renglón: junto a la etiqueta no cabe en 58 mm
+    .line('VENTA ORIGINAL:')
+    .row('', exchange.originalInvoiceNumber)
+    .line('VENTA NUEVA:')
+    .row('', exchange.newInvoiceNumber)
+    .separator();
+
+  builder.bold(true).line('DEVUELVE').bold(false);
+  for (const item of exchange.returned) {
+    builder.line(itemName(item)).row(` ${item.quantity} und.`, `-${money(item.amount)}`);
+  }
+  builder.separator();
+
+  builder.bold(true).line('LLEVA').bold(false);
+  for (const item of exchange.taken) {
+    builder.line(itemName(item)).row(` ${item.quantity} x ${money(item.price)}`, money(item.price * item.quantity));
+    if (item.lineDiscount > 0) builder.row('   Desc.:', `-${money(item.lineDiscount)}`);
+  }
+  builder.separator();
+
+  builder.row('Total devuelto:', `-${money(exchange.returnedTotal)}`).row('Total nuevo:', money(exchange.newTotal)).separator();
+
+  const settlement = exchange.difference > 0 ? 'CLIENTE PAGA:' : exchange.difference < 0 ? 'SE DEVUELVE:' : 'SIN DIFERENCIA:';
+  builder.bold(true).row(settlement, money(Math.abs(exchange.difference))).bold(false).separator();
+
+  builder.align('center').bold(true).line('CONSERVA ESTE COMPROBANTE');
+  if (options.cutPaper !== false) builder.cut();
 
   return builder.encode();
 }

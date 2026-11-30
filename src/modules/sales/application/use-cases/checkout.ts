@@ -1,8 +1,9 @@
 import { DiscountType } from '@/modules/sales/domain/enums';
 import { Money } from '@/shared/domain/value-objects/money';
-import { CheckoutAttempt, checkoutFingerprint } from '../../domain/rules/checkout-attempt';
+import { checkoutFingerprint } from '../../domain/rules/checkout-fingerprint';
+import type { RequestAttempt } from '../../domain/rules/request-attempt';
 import { allocatePayments, changeDue, paymentsCoverTotal, priceSale, remainingToPay } from '../../domain/rules/sale-pricing';
-import type { ProcessSaleInput, SaleReceipt, SalesRepository } from '../ports/sales.repository';
+import type { ProcessSaleInput, ProcessSaleItem, SaleReceipt, SalesRepository } from '../ports/sales.repository';
 
 export interface CheckoutLine {
   variantId: string;
@@ -45,6 +46,21 @@ export interface CheckoutResult {
   change: number;
 }
 
+/** La línea del carrito como la espera el servidor: el descuento deja de ser por unidad y pasa a ser el de la línea. */
+export function toSaleItem(line: CheckoutLine): ProcessSaleItem {
+  const hasDiscount = (line.discountAmount ?? 0) > 0;
+  return {
+    variantId: line.variantId,
+    quantity: line.quantity,
+    price: line.price,
+    discountType: hasDiscount ? line.discountType : undefined,
+    // El backend valida `discountRate` como porcentaje (0-100). En modo monto el front guarda ahí el
+    // precio final, así que solo se envía en modo porcentaje; el monto viaja en `discountAmount`.
+    discountRate: hasDiscount && line.discountType === DiscountType.PERCENTAGE ? line.discountRate : undefined,
+    discountAmount: Money.ofLine(line.discountAmount ?? 0, line.quantity).toNumber(),
+  };
+}
+
 /**
  * Cobrar una venta: calcula el total con las mismas reglas que el servidor, comprueba que los pagos
  * lo cubren, deja el exceso como cambio (no como ingreso) y envía la venta con su clave de
@@ -53,25 +69,13 @@ export interface CheckoutResult {
 export class Checkout {
   constructor(
     private readonly repository: Pick<SalesRepository, 'processSale'>,
-    private readonly attempts: CheckoutAttempt,
+    private readonly attempts: RequestAttempt,
   ) {}
 
   async execute(command: CheckoutCommand): Promise<CheckoutResult> {
     if (command.lines.length === 0) throw new CheckoutError('EMPTY_CART', 'El carrito de compras está vacío.');
 
-    const items = command.lines.map((line) => {
-      const hasDiscount = (line.discountAmount ?? 0) > 0;
-      return {
-        variantId: line.variantId,
-        quantity: line.quantity,
-        price: line.price,
-        discountType: hasDiscount ? line.discountType : undefined,
-        // El backend valida `discountRate` como porcentaje (0-100). En modo monto el front guarda ahí el
-        // precio final, así que solo se envía en modo porcentaje; el monto viaja en `discountAmount`.
-        discountRate: hasDiscount && line.discountType === DiscountType.PERCENTAGE ? line.discountRate : undefined,
-        discountAmount: Money.ofLine(line.discountAmount ?? 0, line.quantity).toNumber(),
-      };
-    });
+    const items = command.lines.map(toSaleItem);
     const globalAmount = command.globalDiscount?.amount ?? 0;
     const pricing = priceSale(items, globalAmount);
 

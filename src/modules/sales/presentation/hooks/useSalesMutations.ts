@@ -41,10 +41,11 @@ export const useExchangeProducts = () => {
   const tenantId = useTenantId();
   const mutation = useMutation({
     mutationFn: (command: ExchangeCommand) => exchangeProducts.execute(command),
-    // Aunque falle el cobro, la devolución puede haberse registrado: se refrescan stock y caja igualmente
+    // Aunque falle (p. ej. se corte la red), el cambio puede haberse registrado: se refrescan igualmente
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['products', tenantId] });
       queryClient.invalidateQueries({ queryKey: ['cash-session-details'] });
+      queryClient.invalidateQueries({ queryKey: ['sale-detail', tenantId] });
     },
   });
   return { exchangeProducts: mutation.mutateAsync, isExchanging: mutation.isPending };
