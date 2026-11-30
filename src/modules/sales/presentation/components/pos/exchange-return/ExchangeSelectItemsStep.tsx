@@ -2,6 +2,7 @@ import React from 'react';
 import { Minus, Plus, AlertCircle } from 'lucide-react';
 import { SaleOutcomeBadges } from '@/shared/presentation/components/SaleOutcomeBadges';
 import { ReturnedUnitsTags } from '../../ReturnedUnitsTags';
+import { SaleExchanges } from '../../SaleExchanges';
 import type { SaleItemRow } from './exchange-return.types';
 import { getNetUnitPrice, formatMoney } from './exchange-return.types';
 import type { SaleDetailEntity } from '../../../../domain/entities/sale.entity';
@@ -41,6 +42,9 @@ export const ExchangeSelectItemsStep: React.FC<ExchangeSelectItemsStepProps> = (
           <SaleOutcomeBadges status={foundSale.status} units={foundSale.units} fromExchange={foundSale.fromExchange} />
         </div>
       </div>
+
+      {/* Cambios ya hechos con esta venta: desde aquí se reimprime su comprobante */}
+      {foundSale.exchanges.length > 0 && <SaleExchanges saleId={foundSale.id} exchanges={foundSale.exchanges} />}
 
       {/* Fully refunded banner */}
       {allItemsFullyRefunded && (

@@ -35,6 +35,7 @@ const sale = vi.hoisted(() => ({
   status: 'COMPLETED',
   items: [{ saleItemId: 'i1', variantId: 'old', productName: 'Camisa', sku: 'CAM-1', attributes: '', quantity: 1, refundedQty: 0, refundableQty: 1, price: 10, cost: 4, discountAmount: 0 }],
   payments: [{ paymentMethod: 'TARJETA', paymentMethodName: 'Tarjeta', paymentMethodType: 'CARD', amount: 10 }],
+  exchanges: [],
 }));
 vi.mock('@/modules/payment-methods/presentation/hooks/usePaymentMethods', () => ({
   usePaymentMethods: () => ({
