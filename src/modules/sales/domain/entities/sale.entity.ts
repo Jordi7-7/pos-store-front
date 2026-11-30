@@ -1,4 +1,5 @@
 import type { RecordedPaymentMethod } from '@/shared/domain/enums/payments';
+import type { SaleUnits } from '@/shared/domain/rules/sale-outcome';
 import { SaleStatus } from '../enums';
 import type { ExchangeReceiptEntity } from './exchange.entity';
 
@@ -13,6 +14,9 @@ export interface SaleSummaryEntity {
   status: SaleStatus;
   customerName: string;
   branchName: string;
+  /** Qué pasó con sus prendas y si nació de un cambio; un servidor anterior no lo dice. */
+  units?: SaleUnits;
+  fromExchange?: boolean;
 }
 
 export interface SaleDetailItemEntity {
@@ -23,6 +27,8 @@ export interface SaleDetailItemEntity {
   attributes: string;
   quantity: number;
   refundedQty: number;
+  /** De las que volvieron, las que fueron en un cambio. */
+  exchangedQty: number;
   refundableQty: number;
   price: number;
   cost: number;
@@ -73,6 +79,8 @@ export interface SaleDetailEntity {
   items: SaleDetailItemEntity[];
   payments: SalePaymentEntity[];
   refunds: SaleRefundEntity[];
+  units?: SaleUnits;
+  fromExchange?: boolean;
   /** Cambios en los que aparece: el que creó esta venta y los que devolvieron prendas de ella. */
   exchanges: ExchangeReceiptEntity[];
   totalPieces: number;

@@ -1,7 +1,6 @@
 import { withLeadingMinus } from '@/shared/domain/rules/format-money';
 import { Money } from '@/shared/domain/value-objects/money';
 import type { Formatters } from '@/shared/presentation/formatting/formatters';
-import { SaleStatus } from '@/shared/domain/enums/payments';
 import { CashSessionDifferenceStatus } from '../../domain/enums';
 import { plainReturns } from '../../domain/rules/shift-movements';
 import type {
@@ -60,7 +59,6 @@ export type CashSessionSaleVM = Omit<CashSessionSaleEntity, 'items' | 'payments'
   items: CashSessionSaleItemVM[];
   payments: CashSessionSalePaymentVM[];
   createdAtFormatted: string;
-  statusLabel: string;
   subtotalFormatted: string;
   discountAmountFormatted: string;
   totalFormatted: string;
@@ -88,13 +86,6 @@ export interface CashSessionDetailsVM {
   returns: CashSessionRefundVM[];
   exchanges: CashSessionExchangeVM[];
 }
-
-const SALE_STATUS_LABEL: Record<SaleStatus, string> = {
-  [SaleStatus.COMPLETED]: 'Completada',
-  [SaleStatus.PARTIALLY_REFUNDED]: 'Dev. Parcial',
-  [SaleStatus.REFUNDED]: 'Reembolsada',
-  [SaleStatus.CANCELLED]: 'Cancelada',
-};
 
 function differenceText(session: CashSessionHeaderEntity, fmt: Formatters): string {
   const { difference } = session;
@@ -175,7 +166,6 @@ export function toCashSessionDetailsVM(entity: CashSessionDetailsEntity, fmt: Fo
         items: sale.items.map((item) => ({ ...item, priceFormatted: fmt.money(item.price), totalFormatted: fmt.money(item.total) })),
         payments: sale.payments.map((payment) => ({ ...payment, amountFormatted: fmt.money(payment.amount) })),
         createdAtFormatted: fmt.time(sale.createdAt),
-        statusLabel: SALE_STATUS_LABEL[sale.status],
         subtotalFormatted: fmt.money(sale.subtotal),
         discountAmountFormatted: fmt.money(sale.discountAmount),
         totalFormatted: fmt.money(sale.total),

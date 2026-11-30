@@ -9,6 +9,7 @@ export interface SaleItemRow {
   attributes: string;
   quantity: number;       // original quantity purchased
   refundedQty: number;    // already refunded in previous operations
+  exchangedQty: number;   // of those, the ones that went out in an exchange
   refundableQty: number;  // remaining available to refund
   price: number;          // unit price
   cost: number;

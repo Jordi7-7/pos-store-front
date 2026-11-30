@@ -38,6 +38,8 @@ export interface ExchangeReceiptEntity {
   branchAddress: string;
   userName: string;
   customerName: string;
+  /** La devolución de este cambio. */
+  refundId: string;
   originalSale: ExchangeSaleRef;
   newSale: ExchangeSaleRef;
   returned: Array<ExchangeReceiptItemEntity & { amount: number }>;

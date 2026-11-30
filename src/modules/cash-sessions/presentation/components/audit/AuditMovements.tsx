@@ -3,7 +3,7 @@ import { ShoppingBag, TrendingDown, RotateCcw, User, Printer, ArrowLeftRight } f
 import { ExchangesTable } from './ExchangesTable';
 import type { CashSessionDetailsVM, CashSessionExpenseVM, CashSessionRefundVM, CashSessionSaleVM } from '../../view-models/cash-session.vm';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { SaleStatus } from '@/shared/domain/enums/payments';
+import { SaleOutcomeBadges } from '@/shared/presentation/components/SaleOutcomeBadges';
 
 /** Ventas, gastos, devoluciones y cambios del turno, por pestañas. */
 interface AuditMovementsProps {
@@ -101,7 +101,6 @@ export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrint
                   >
                     <TableCell className="py-3 px-4 font-mono font-bold text-primary">
                       {sale.invoiceNumber}
-                      {sale.exchangeNote && <span className="mt-1 block w-fit rounded-full border border-indigo-500/25 bg-indigo-500/10 px-2 py-0.5 font-sans text-xs text-indigo-600">Cambio</span>}
                     </TableCell>
                     <TableCell className="py-3 px-4 text-neutral font-medium">
                       {sale.createdAtFormatted}
@@ -119,17 +118,7 @@ export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrint
                       {sale.totalItems}
                     </TableCell>
                     <TableCell className="py-3 px-4 text-center">
-                      <span
-                        className={`inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-full ${
-                          sale.status === SaleStatus.COMPLETED
-                            ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
-                            : sale.status === SaleStatus.PARTIALLY_REFUNDED
-                            ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
-                            : 'bg-rose-500/10 text-rose-500 border border-rose-500/20'
-                        }`}
-                      >
-                        {sale.statusLabel}
-                      </span>
+                      <SaleOutcomeBadges status={sale.status} units={sale.units} fromExchange={sale.fromExchange} />
                     </TableCell>
                     <TableCell className="py-3 px-4 text-secondary">{sale.paymentMethodsLabel}</TableCell>
                     <TableCell className="py-3 px-4 text-right font-mono font-bold text-sm text-secondary">

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Minus, Plus, AlertCircle } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { SaleOutcomeBadges } from '@/shared/presentation/components/SaleOutcomeBadges';
+import { ReturnedUnitsTags } from '../../ReturnedUnitsTags';
 import type { SaleItemRow } from './exchange-return.types';
 import { getNetUnitPrice, formatMoney } from './exchange-return.types';
 import type { SaleDetailEntity } from '../../../../domain/entities/sale.entity';
@@ -37,16 +38,7 @@ export const ExchangeSelectItemsStep: React.FC<ExchangeSelectItemsStepProps> = (
           <p className="text-sm font-bold text-foreground">{formatMoney(foundSale.total)}</p>
         </div>
         <div>
-          <Badge
-            className={`text-xs font-bold px-2 py-0.5 ${
-              foundSale.status === 'COMPLETED' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 border' :
-              foundSale.status === 'REFUNDED' ? 'bg-rose-500/15 text-rose-400 border-rose-500/30 border' :
-              'bg-amber-500/15 text-amber-400 border-amber-500/30 border'
-            }`}
-          >
-            {foundSale.status === 'COMPLETED' ? 'Completada' :
-             foundSale.status === 'REFUNDED' ? 'Devuelta' : 'Parcial'}
-          </Badge>
+          <SaleOutcomeBadges status={foundSale.status} units={foundSale.units} fromExchange={foundSale.fromExchange} />
         </div>
       </div>
 
@@ -54,7 +46,7 @@ export const ExchangeSelectItemsStep: React.FC<ExchangeSelectItemsStepProps> = (
       {allItemsFullyRefunded && (
         <div className="flex items-center gap-2 text-xs text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-4 py-3">
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>Esta venta ya fue completamente devuelta. No hay prendas disponibles para devolver.</span>
+          <span>A esta venta ya no le quedan prendas por devolver o cambiar.</span>
         </div>
       )}
 
@@ -75,11 +67,7 @@ export const ExchangeSelectItemsStep: React.FC<ExchangeSelectItemsStepProps> = (
                   <p className={`text-sm font-semibold ${isFullyRefunded ? 'text-muted-foreground line-through' : 'text-foreground'}`}>
                     {item.productName}
                   </p>
-                  {item.refundedQty > 0 && (
-                    <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/25 shrink-0">
-                      {isFullyRefunded ? 'Devuelta' : `${item.refundedQty} devuelta(s)`}
-                    </span>
-                  )}
+                  <ReturnedUnitsTags refundedQty={item.refundedQty} exchangedQty={item.exchangedQty} />
                 </div>
                 <div className="flex items-center gap-2 flex-wrap mt-0.5">
                   {item.sku && (

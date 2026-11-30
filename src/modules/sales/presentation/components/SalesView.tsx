@@ -7,7 +7,8 @@ import { usePaymentMethods } from '@/modules/payment-methods';
 import { SaleDetailModal } from './SaleDetailModal';
 import { ThermalTicketModal, type TicketSaleData } from '../../../printing/presentation/components/ThermalTicketModal';
 import { useSaleByInvoice } from '../hooks/useSaleDetail';
-import { toTicketSaleData, SALE_STATUS_BADGE } from '../view-models/sale.vm';
+import { toTicketSaleData } from '../view-models/sale.vm';
+import { SaleOutcomeBadges } from '@/shared/presentation/components/SaleOutcomeBadges';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
 import { useTenant } from '@/modules/auth/presentation/hooks/useSession';
 import { useLayoutContext } from '@/providers/LayoutContext';
@@ -166,7 +167,7 @@ export const SalesView: React.FC = () => {
                       <td className="p-3">{sale.customerName}</td>
                       <td className="p-3 text-right font-mono font-bold">{sale.totalFormatted}</td>
                       <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${SALE_STATUS_BADGE[sale.status].className}`}>{SALE_STATUS_BADGE[sale.status].label}</span>
+                        <SaleOutcomeBadges status={sale.status} units={sale.units} fromExchange={sale.fromExchange} />
                       </td>
                       <td className="p-3 text-right">
                         <Button

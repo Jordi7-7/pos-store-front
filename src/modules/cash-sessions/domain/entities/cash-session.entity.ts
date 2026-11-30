@@ -1,3 +1,4 @@
+import type { SaleUnits } from '@/shared/domain/rules/sale-outcome';
 import { CashSessionStatus, CashSessionDifferenceStatus } from '../enums';
 import { SaleStatus, type PaymentMethodType, type RecordedPaymentMethod } from '@/shared/domain/enums/payments';
 
@@ -95,6 +96,9 @@ export interface CashSessionSaleEntity {
   total: number;
   payments: CashSessionSalePaymentEntity[];
   items: CashSessionSaleItemEntity[];
+  /** Qué pasó con sus prendas y si nació de un cambio; un servidor anterior no lo dice. */
+  units?: SaleUnits;
+  fromExchange?: boolean;
 }
 
 export interface CashSessionExpenseEntity {

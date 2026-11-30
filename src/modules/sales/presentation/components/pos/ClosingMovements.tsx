@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Layers } from 'lucide-react';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
 import type { CashSessionExchangeVM, CashSessionExpenseVM, CashSessionRefundVM, CashSessionSaleVM } from '@/modules/cash-sessions/presentation/view-models/cash-session.vm';
-import { SaleStatus } from '@/modules/sales/domain/enums';
+import { SaleOutcomeBadges } from '@/shared/presentation/components/SaleOutcomeBadges';
 import type { ProductSummaryItem } from '@/modules/cash-sessions/domain/rules/closing-summary';
 
 type TabType = 'sales' | 'products' | 'expenses' | 'refunds' | 'exchanges';
@@ -111,11 +111,7 @@ export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activ
                         {sale.paymentMethodsLabel}
                       </span>
                       {sale.exchangeNote && <span className="text-xs px-1 rounded bg-indigo-500/10 text-indigo-600 font-sans font-bold">Cambio · {sale.exchangeNote}</span>}
-                      {sale.status === SaleStatus.REFUNDED && !sale.exchangeNote && (
-                        <span className="text-xs px-1 rounded bg-rose-500/10 text-rose-500 font-sans font-bold">
-                          Reembolsada
-                        </span>
-                      )}
+                      <SaleOutcomeBadges status={sale.status} units={sale.units} hideCompleted />
                     </div>
                     <span className="font-bold text-secondary">
                       {sale.totalFormatted}

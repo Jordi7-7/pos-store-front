@@ -1,5 +1,4 @@
 import type { Formatters } from '@/shared/presentation/formatting/formatters';
-import { SaleStatus } from '../../domain/enums';
 import type {
   SaleDetailEntity,
   SaleDetailItemEntity,
@@ -25,6 +24,8 @@ export type SaleDetailVM = Omit<SaleDetailEntity, 'items' | 'payments' | 'refund
   items: SaleDetailItemVM[];
   payments: SalePaymentVM[];
   refunds: SaleRefundVM[];
+  /** Las que se muestran como devoluciones: sin las de los cambios, que van en `exchanges`. */
+  returns: SaleRefundVM[];
   dateFormatted: string;
   totalFormatted: string;
   subtotalFormatted: string;
@@ -38,28 +39,26 @@ export const toSaleSummaryVM = (sale: SaleSummaryEntity, fmt: Formatters): SaleS
   discountAmountFormatted: fmt.money(sale.discountAmount),
 });
 
-export const toSaleDetailVM = (sale: SaleDetailEntity, fmt: Formatters): SaleDetailVM => ({
-  ...sale,
-  items: sale.items.map((item) => ({ ...item, priceFormatted: fmt.money(item.price), lineTotalFormatted: fmt.money(item.lineTotal) })),
-  payments: sale.payments.map((payment) => ({ ...payment, amountFormatted: fmt.money(payment.amount) })),
-  refunds: sale.refunds.map((refund) => ({
+export const toSaleDetailVM = (sale: SaleDetailEntity, fmt: Formatters): SaleDetailVM => {
+  const refunds = sale.refunds.map((refund) => ({
     ...refund,
     items: refund.items.map((item) => ({ ...item, priceRefundedFormatted: fmt.money(item.priceRefunded) })),
     dateFormatted: fmt.dateTime(refund.createdAt),
     totalRefundedFormatted: fmt.money(refund.totalRefunded),
-  })),
-  dateFormatted: fmt.dateTime(sale.createdAt),
-  totalFormatted: fmt.money(sale.total),
-  subtotalFormatted: fmt.money(sale.subtotal),
-  discountAmountFormatted: fmt.money(sale.discountAmount),
-});
+  }));
+  const exchanged = new Set(sale.exchanges.map((exchange) => exchange.refundId));
 
-/** Etiqueta y estilo del estado de una venta. */
-export const SALE_STATUS_BADGE: Record<SaleStatus, { label: string; className: string }> = {
-  [SaleStatus.COMPLETED]: { label: 'Completada', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  [SaleStatus.PARTIALLY_REFUNDED]: { label: 'Parcialmente devuelta', className: 'bg-amber-100 text-amber-800 border-amber-200' },
-  [SaleStatus.REFUNDED]: { label: 'Devuelta', className: 'bg-rose-100 text-rose-800 border-rose-200' },
-  [SaleStatus.CANCELLED]: { label: 'Cancelada', className: 'bg-zinc-100 text-zinc-800 border-zinc-200' },
+  return {
+    ...sale,
+    items: sale.items.map((item) => ({ ...item, priceFormatted: fmt.money(item.price), lineTotalFormatted: fmt.money(item.lineTotal) })),
+    payments: sale.payments.map((payment) => ({ ...payment, amountFormatted: fmt.money(payment.amount) })),
+    refunds,
+    returns: refunds.filter((refund) => !exchanged.has(refund.id)),
+    dateFormatted: fmt.dateTime(sale.createdAt),
+    totalFormatted: fmt.money(sale.total),
+    subtotalFormatted: fmt.money(sale.subtotal),
+    discountAmountFormatted: fmt.money(sale.discountAmount),
+  };
 };
 
 /** Datos del ticket de una venta (la fecha ya en el formato de la tienda). */

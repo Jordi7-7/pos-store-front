@@ -145,6 +145,8 @@ export const toCashSessionDetailsEntity = (
       total: Number(sale.total || 0),
       payments,
       items,
+      units: sale.units,
+      fromExchange: sale.fromExchange,
     };
   });
 

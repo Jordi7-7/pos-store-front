@@ -4,7 +4,7 @@ import { createFormatters } from '@/shared/presentation/formatting/formatters';
 import { PaymentMethodType } from '@/shared/domain/enums/payments';
 import { PaymentMethod, SaleStatus } from '../../domain/enums';
 import type { SaleDetailEntity } from '../../domain/entities/sale.entity';
-import { SALE_STATUS_BADGE, toSaleDetailVM, toSaleSummaryVM, toTicketSaleData } from './sale.vm';
+import { toSaleDetailVM, toSaleSummaryVM, toTicketSaleData } from './sale.vm';
 
 const mxn = createFormatters({ currencyCode: 'MXN', locale: 'es-MX', timezone: 'America/Mexico_City' });
 const eur = createFormatters({ currencyCode: 'EUR', locale: 'es-ES', timezone: 'Europe/Madrid' });
@@ -20,7 +20,7 @@ const sale: SaleDetailEntity = {
   branchName: 'Centro',
   customerName: 'Ana',
   userName: 'Cajero',
-  items: [{ saleItemId: 'i', variantId: 'v', productName: 'Camisa', sku: 'A', attributes: '', quantity: 1, refundedQty: 0, refundableQty: 1, price: 1300, cost: 500, discountAmount: 65.5, lineTotal: 1234.5 }],
+  items: [{ saleItemId: 'i', variantId: 'v', productName: 'Camisa', sku: 'A', attributes: '', quantity: 1, refundedQty: 0, exchangedQty: 0, refundableQty: 1, price: 1300, cost: 500, discountAmount: 65.5, lineTotal: 1234.5 }],
   payments: [{ paymentMethod: PaymentMethod.TARJETA, paymentMethodName: 'Tarjeta', paymentMethodType: PaymentMethodType.CARD, amount: 1234.5 }],
   refunds: [{ id: 'r', paymentMethod: 'EFECTIVO', paymentMethodName: 'Efectivo', paymentMethodType: PaymentMethodType.CASH, createdAt: new Date('2026-11-05T19:00:00Z'), reason: 'x', totalRefunded: 100, items: [{ id: 'ri', variantId: 'v', sku: 'A', productName: 'Camisa', quantity: 1, priceRefunded: 100 }] }],
   exchanges: [],
@@ -48,7 +48,20 @@ describe('view-models de venta', () => {
   it('el resumen de la lista usa el mismo formato (antes usaba el idioma del navegador)', () => {
     const vm = toSaleSummaryVM({ id: 's', invoiceNumber: '1', createdAt: sale.createdAt, total: 10, discountAmount: 0, status: SaleStatus.REFUNDED, customerName: 'Ana', branchName: 'Centro' }, mxn);
     expect(vm).toMatchObject({ totalFormatted: '$10.00', discountAmountFormatted: '$0.00' });
-    expect(SALE_STATUS_BADGE[vm.status].label).toBe('Devuelta');
+  });
+
+  it('la devolución de un cambio no se lista como devolución', () => {
+    const [refund] = sale.refunds;
+    if (!refund) throw new Error('la venta de prueba no tiene devoluciones');
+    const exchange = {
+      id: 'e', refundId: 'del-cambio', createdAt: sale.createdAt, branchName: '', branchAddress: '', userName: '', customerName: '', originalSale: { id: 's1', invoiceNumber: '1' }, newSale: { id: 's2', invoiceNumber: '2' },
+      returned: [], returnedTotal: 10, taken: [], newTotal: 10, difference: 0,
+    };
+
+    const vm = toSaleDetailVM({ ...sale, refunds: [refund, { ...refund, id: 'del-cambio' }], exchanges: [exchange] }, mxn);
+
+    expect(vm.returns.map((entry) => entry.id)).toEqual(['r']);
+    expect(vm.refunds).toHaveLength(2);
   });
 
   it('el ticket lleva la fecha en el formato de la tienda y los datos de la venta', () => {
@@ -69,9 +82,5 @@ describe('view-models de venta', () => {
 
     expect(printed).toMatch(/\(-10% x3\): +-\$3\.00/);
     expect(printed).not.toContain('$9.00');
-  });
-
-  it('todos los estados de venta tienen etiqueta', () => {
-    for (const status of Object.values(SaleStatus)) expect(SALE_STATUS_BADGE[status].label).toBeTruthy();
   });
 });

@@ -108,7 +108,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, Entry>> = {
 
   // Ventas
   SALE_NOT_FOUND: 'Venta no encontrada.',
-  SALE_ALREADY_REFUNDED: 'Esta venta ya fue devuelta en su totalidad.',
+  SALE_ALREADY_REFUNDED: 'A esta venta ya no le quedan prendas por devolver o cambiar.',
   IDEMPOTENCY_KEY_REUSED: 'Esa operación ya se había enviado con otros datos. Vuelve a intentarlo.',
   EXCHANGE_TOTAL_CHANGED: 'Los importes del cambio ya no son los mismos. Revísalos y vuelve a confirmar.',
   OFFLINE_REFERENCE_TAKEN: 'Ese número provisional ya lo tiene otra venta. Revisa la venta pendiente.',

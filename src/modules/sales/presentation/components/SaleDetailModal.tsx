@@ -6,8 +6,10 @@ import { PaymentMethodIcon } from '@/modules/payment-methods';
 import { useSaleByInvoice } from '../hooks/useSaleDetail';
 import { ThermalTicketModal } from '../../../printing/presentation/components/ThermalTicketModal';
 import { SaleExchanges } from './SaleExchanges';
+import { ReturnedUnitsTags } from './ReturnedUnitsTags';
+import { SaleOutcomeBadges } from '@/shared/presentation/components/SaleOutcomeBadges';
 import { useTenant } from '@/modules/auth/presentation/hooks/useSession';
-import { SALE_STATUS_BADGE, toTicketSaleData, type SaleDetailItemVM, type SaleDetailVM, type SaleRefundVM } from '../view-models/sale.vm';
+import { toTicketSaleData, type SaleDetailItemVM, type SaleDetailVM, type SaleRefundVM } from '../view-models/sale.vm';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -25,16 +27,6 @@ const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
 );
 
 const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => <h3 className="text-base font-semibold text-secondary">{children}</h3>;
-
-const ItemTag: React.FC<{ item: SaleDetailItemVM }> = ({ item }) => {
-  if (item.refundedQty <= 0) return null;
-  const full = item.refundedQty >= item.quantity;
-  return (
-    <span className={`mt-1 inline-flex h-5 items-center rounded-full px-2 text-xs font-medium ${full ? 'bg-rose-500/10 text-rose-700' : 'bg-amber-500/10 text-amber-700'}`}>
-      {full ? 'Devuelto' : `Devuelto ${item.refundedQty} de ${item.quantity}`}
-    </span>
-  );
-};
 
 const ItemsTable: React.FC<{ items: SaleDetailItemVM[]; discount: (n: number) => string }> = ({ items, discount }) => (
   <div className="overflow-x-auto rounded-lg border border-border-card">
@@ -55,7 +47,7 @@ const ItemsTable: React.FC<{ items: SaleDetailItemVM[]; discount: (n: number) =>
             <td className="px-3 py-2.5">
               <span className="block font-medium text-secondary">{item.productName}</span>
               <span className="block text-xs text-muted-foreground">{item.attributes || 'Estándar'}</span>
-              <ItemTag item={item} />
+              <ReturnedUnitsTags refundedQty={item.refundedQty} exchangedQty={item.exchangedQty} />
             </td>
             <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{item.sku || 'S/SKU'}</td>
             <td className="px-3 py-2.5 text-right tabular-nums">{item.quantity}</td>
@@ -79,7 +71,7 @@ const ItemsCards: React.FC<{ items: SaleDetailItemVM[]; discount: (n: number) =>
             <span className="block text-xs text-muted-foreground">
               {item.attributes || 'Estándar'} · <span className="font-mono">{item.sku || 'S/SKU'}</span>
             </span>
-            <ItemTag item={item} />
+            <ReturnedUnitsTags refundedQty={item.refundedQty} exchangedQty={item.exchangedQty} />
           </div>
           <span className="shrink-0 font-semibold tabular-nums text-secondary">{item.lineTotalFormatted}</span>
         </div>
@@ -169,7 +161,6 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({ invoiceNumber,
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
 
   const saleDataForTicket = useMemo(() => (sale ? toTicketSaleData(sale, fmt) : null), [sale, fmt]);
-  const status = sale ? SALE_STATUS_BADGE[sale.status] : null;
 
   return (
     <>
@@ -180,7 +171,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({ invoiceNumber,
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <DialogTitle className="text-xl font-semibold tracking-tight text-secondary">{sale ? `Venta ${sale.invoiceNumber}` : 'Detalle de venta'}</DialogTitle>
-                  {status && <span className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-medium ${status.className}`}>{status.label}</span>}
+                  {sale && <SaleOutcomeBadges status={sale.status} units={sale.units} fromExchange={sale.fromExchange} />}
                 </div>
                 <DialogDescription className="mt-1 text-sm text-muted-foreground">{sale ? `${sale.dateFormatted} · ${sale.branchName}` : 'Cargando…'}</DialogDescription>
               </div>
@@ -214,7 +205,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({ invoiceNumber,
                 </section>
                 <PaymentsAndSummary sale={sale} />
                 {sale.exchanges.length > 0 && <SaleExchanges saleId={sale.id} exchanges={sale.exchanges} tenantRuc={publicTenant?.ruc || ''} />}
-                {sale.refunds.length > 0 && <Refunds refunds={sale.refunds} />}
+                {sale.returns.length > 0 && <Refunds refunds={sale.returns} />}
               </div>
             )}
           </div>

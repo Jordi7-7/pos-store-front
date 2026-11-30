@@ -22,6 +22,8 @@ export const toSaleSummaryEntity = (dto: PaginatedSaleSummaryDTO): SaleSummaryEn
     status,
     customerName: dto.customer?.name?.trim() || 'Consumidor Final',
     branchName: dto.branch?.name || 'Sucursal Principal',
+    units: dto.units,
+    fromExchange: dto.fromExchange,
   };
 };
 
@@ -40,6 +42,7 @@ export const toSaleDetailItemEntity = (dto: SaleDetailItemDTO): SaleDetailItemEn
     attributes: dto.attributes || '',
     quantity: Number(dto.quantity || 0),
     refundedQty: Number(dto.refundedQty || 0),
+    exchangedQty: Number(dto.exchangedQty || 0),
     refundableQty: Number(dto.refundableQty || 0),
     price,
     cost: Number(dto.cost || 0),
@@ -110,6 +113,8 @@ export const toSaleDetailEntity = (dto: SaleDetailDTO): SaleDetailEntity => {
     items,
     payments,
     refunds,
+    units: dto.units,
+    fromExchange: dto.fromExchange,
     exchanges: (dto.exchanges || []).map(toExchangeReceiptEntity),
     totalPieces,
   };

@@ -1,3 +1,4 @@
+import type { SaleUnits } from '@/shared/domain/rules/sale-outcome';
 import { CashSessionStatus } from '../../domain/enums';
 import { SaleStatus } from '@/shared/domain/enums/payments';
 
@@ -172,6 +173,8 @@ export interface SessionKPIs {
 export interface DetailedSessionSale extends SessionSale {
   customerName?: string;
   totalItems?: number;
+  units?: SaleUnits;
+  fromExchange?: boolean;
 }
 
 export interface SessionExchange {

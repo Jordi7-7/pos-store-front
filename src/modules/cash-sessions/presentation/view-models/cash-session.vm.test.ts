@@ -84,7 +84,7 @@ describe('view-model del turno', () => {
     };
     const vm = toCashSessionDetailsVM(entity, mxn);
     expect(vm.kpis).toMatchObject({ totalExpensesFormatted: '-$20.00', totalRefundsFormatted: '-$310.00', expensesLabel: '1 salida', refundsLabel: '2 reembolsos' });
-    expect(vm.sales[0]).toMatchObject({ statusLabel: 'Dev. Parcial', totalFormatted: '$310.00', paymentMethodsLabel: 'Efectivo / Tarjeta' });
+    expect(vm.sales[0]).toMatchObject({ status: SaleStatus.PARTIALLY_REFUNDED, totalFormatted: '$310.00', paymentMethodsLabel: 'Efectivo / Tarjeta' });
     expect(vm.kpis.cashRefundsFormatted).toBe('-$10.00');
     expect(vm.kpis.methodsFormatted).toEqual([{ code: 'EFECTIVO', name: 'Efectivo', salesFormatted: '$310.00', refundsFormatted: '$10.00' }]);
     expect(vm.sales[0]?.items[0]).toMatchObject({ priceFormatted: '$310.00', totalFormatted: '$310.00' });

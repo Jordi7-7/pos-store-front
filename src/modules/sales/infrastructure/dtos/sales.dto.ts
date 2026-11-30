@@ -1,3 +1,4 @@
+import type { SaleUnits } from '@/shared/domain/rules/sale-outcome';
 import type { ExchangeReceiptDTO } from './exchange.dto';
 
 export interface SaleItemDTO {
@@ -27,6 +28,8 @@ export interface PaginatedSaleSummaryDTO {
   status: string;
   customer?: { id?: string; name?: string } | null;
   branch?: { id?: string; name?: string } | null;
+  units?: SaleUnits;
+  fromExchange?: boolean;
 }
 
 export interface PaginatedSalesDTO {
@@ -42,6 +45,7 @@ export interface SaleDetailItemDTO {
   attributes: string;
   quantity: number;
   refundedQty: number;
+  exchangedQty?: number;
   refundableQty: number;
   price: number;
   cost: number;
@@ -68,6 +72,8 @@ export interface SaleRefundDTO {
 }
 
 export interface SaleDetailDTO {
+  units?: SaleUnits;
+  fromExchange?: boolean;
   /** Un servidor anterior no lo manda. */
   exchanges?: ExchangeReceiptDTO[];
   id: string;

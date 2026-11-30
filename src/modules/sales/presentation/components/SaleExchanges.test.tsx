@@ -20,6 +20,7 @@ const exchange = toExchangeReceiptEntity({
   branchAddress: '',
   userName: 'Ana',
   customerName: 'Consumidor Final',
+  refundId: 'r1',
   originalSale: { id: 's1', invoiceNumber: '001-001-000000001' },
   newSale: { id: 's7', invoiceNumber: '001-001-000000007' },
   returned: [{ sku: 'CAM-M', productName: 'Camisa', quantity: 1, amount: 9 }],
