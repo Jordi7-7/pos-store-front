@@ -17,7 +17,7 @@ const entity: CashSessionDetailsEntity = {
     branchAddress: '', cashRegisterName: 'Caja 1', cashRegisterCode: '1', totalSales: 75,
   },
   kpis: {
-    grossSales: 100, netSales: 75, cashSales: 70, cardSales: 30, totalExpenses: 0, totalRefunds: 25, cashRefunds: 25, salesCount: 2, expensesCount: 0, refundsCount: 1,
+    grossSales: 100, netSales: 75, cashSales: 70, cardSales: 30, totalExpenses: 0, totalRefunds: 25, cashRefunds: 25, salesCount: 2, expensesCount: 0, refundsCount: 1, exchanges: { count: 0, charged: 0, returned: 0 },
     methods: [
       { code: 'EFECTIVO', name: 'Efectivo', type: PaymentMethodType.CASH, sales: 70, refunds: 25 },
       { code: 'TARJETA', name: 'Tarjeta', type: PaymentMethodType.CARD, sales: 30, refunds: 0 },
@@ -26,6 +26,7 @@ const entity: CashSessionDetailsEntity = {
   sales: [],
   expenses: [],
   refunds: [],
+  exchanges: [],
 };
 
 describe('resumen de ventas del arqueo', () => {
@@ -34,5 +35,13 @@ describe('resumen de ventas del arqueo', () => {
 
     const summary = screen.getByLabelText('Resumen de ventas');
     expect(summary.textContent).toMatch(/Efectivo\$70\.00Tarjeta\$30\.00Devoluciones-\$25\.00Ventas netas\$75\.00/);
+  });
+
+  it('lo devuelto en cambios va aparte de las devoluciones y las cifras siguen sumando', () => {
+    // De los 25 devueltos, 15 fueron en una devolución y 10 en un cambio
+    const mixed = { ...entity, kpis: { ...entity.kpis, exchanges: { count: 2, charged: 0, returned: 10 } } };
+    render(<AuditReconciliation details={toCashSessionDetailsVM(mixed, mxn)} />);
+
+    expect(screen.getByLabelText('Resumen de ventas').textContent).toMatch(/Efectivo\$70\.00Tarjeta\$30\.00Devoluciones-\$15\.00Devuelto en cambios-\$10\.00Ventas netas\$75\.00Cambios de prenda2/);
   });
 });

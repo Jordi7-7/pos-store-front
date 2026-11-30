@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTenantId } from '@/modules/auth/presentation/hooks/useSession';
 import type { ExchangeContentInput } from '../../../application/ports/sales.repository';
 import { salesRepository } from '../../../infrastructure/dependencies';
@@ -12,8 +12,7 @@ export function useExchangeQuote(content: ExchangeContentInput | null) {
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: [QUOTE_KEY, tenantId, content],
-    queryFn: () => salesRepository.quoteExchange(content!),
-    enabled: content !== null,
+    queryFn: content ? () => salesRepository.quoteExchange(content) : skipToken,
     retry: false,
     gcTime: 0,
   });

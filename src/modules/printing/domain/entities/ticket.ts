@@ -63,8 +63,11 @@ export interface ClosingTicketData {
   salesSubtotal?: number;
   discountsTotal?: number;
   expensesTotal: number;
-  /** Todo lo devuelto en el turno. */
+  /** Lo devuelto en devoluciones del turno (sin los cambios). */
   refundsTotal?: number;
+  exchangesCount?: number;
+  /** Lo devuelto a clientes en cambios de prenda. */
+  exchangeReturnedTotal?: number;
   /** Lo devuelto en efectivo: lo único que salió de la caja. */
   cashRefundsTotal?: number;
   cashSales?: number;

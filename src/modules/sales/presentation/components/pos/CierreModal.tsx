@@ -93,9 +93,9 @@ export const CierreModal: React.FC<CierreModalProps> = ({
               <ClosingMovements
                 sales={sessionDetails?.sales ?? []}
                 expenses={sessionDetails?.expenses ?? []}
-                refunds={sessionDetails?.refunds ?? []}
+                refunds={sessionDetails?.returns ?? []}
+                exchanges={sessionDetails?.exchanges ?? []}
                 productsSummary={summary.productsSummary}
-                salesCount={summary.salesCount}
               />
             </>
           )}

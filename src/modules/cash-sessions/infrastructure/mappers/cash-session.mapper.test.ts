@@ -35,11 +35,24 @@ describe('mapper de turnos: solo convierte datos, no formatea', () => {
         items: [{ id: 'i', variantId: 'x', quantity: 2, price: 100, discountAmount: 10, globalDiscountAmount: 5, variant: { sku: 'A', product: { name: 'Camisa' }, attributeValues: [{ value: 'Rojo' }, { value: 'M' }] } }],
       }],
       expenses: [],
-      refunds: [{ id: 'r', totalRefunded: 310, reason: 'x', createdAt: '2026-11-05T17:30:00Z', items: [{ quantity: 1, variant: { sku: 'A', product: { name: 'Camisa' } } }] }],
+      refunds: [{ id: 'r', totalRefunded: 310, reason: 'x', createdAt: '2026-11-05T17:30:00Z', items: [{ quantity: 1, priceRefunded: 310, variant: { sku: 'A', product: { name: 'Camisa' } } }] }],
     } as unknown as CashSessionDetails;
     const entity = toCashSessionDetailsEntity(dto);
     expect(entity.sales[0]?.items[0]).toMatchObject({ attributeValues: ['Rojo', 'M'], subtotal: 200, discountAmount: 10, globalDiscountAmount: 5, total: 185 });
-    expect(entity.refunds[0]?.items).toEqual([{ name: 'Camisa', sku: 'A', quantity: 1 }]);
+    // Sin el importe exacto (devolución anterior) se toma precio por cantidad
+    expect(entity.refunds[0]?.items).toEqual([{ name: 'Camisa', sku: 'A', quantity: 1, amount: 310 }]);
+    // Un servidor anterior no manda cambios
+    expect([entity.exchanges, entity.kpis.exchanges]).toEqual([[], { count: 0, charged: 0, returned: 0 }]);
+  });
+
+  it('usa el importe exacto de cada línea devuelta: el precio unitario está redondeado', () => {
+    const dto = {
+      session: header(),
+      kpis: {},
+      refunds: [{ id: 'r', totalRefunded: 8.99, reason: 'x', createdAt: '2026-11-05T17:30:00Z', items: [{ quantity: 3, priceRefunded: 3, amountRefunded: 8.99, variant: { sku: 'A' } }] }],
+    } as unknown as CashSessionDetails;
+
+    expect(toCashSessionDetailsEntity(dto).refunds[0]?.items[0]?.amount).toBe(8.99);
   });
 
   it('el turno activo llega plano (/active) o anidado (/open) y produce la misma entidad', () => {

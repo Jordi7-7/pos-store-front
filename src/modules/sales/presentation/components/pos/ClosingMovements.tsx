@@ -1,22 +1,22 @@
 import React, { useState } from 'react';
 import { Layers } from 'lucide-react';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
-import type { CashSessionExpenseVM, CashSessionRefundVM, CashSessionSaleVM } from '@/modules/cash-sessions/presentation/view-models/cash-session.vm';
+import type { CashSessionExchangeVM, CashSessionExpenseVM, CashSessionRefundVM, CashSessionSaleVM } from '@/modules/cash-sessions/presentation/view-models/cash-session.vm';
 import { SaleStatus } from '@/modules/sales/domain/enums';
 import type { ProductSummaryItem } from '@/modules/cash-sessions/domain/rules/closing-summary';
 
-type TabType = 'sales' | 'products' | 'expenses' | 'refunds';
+type TabType = 'sales' | 'products' | 'expenses' | 'refunds' | 'exchanges';
 
-/** Desglose de ventas, artículos, gastos y devoluciones del turno, por pestañas. */
+/** Desglose de ventas, artículos, gastos, devoluciones y cambios del turno, por pestañas. */
 interface ClosingMovementsProps {
   sales: CashSessionSaleVM[];
   expenses: CashSessionExpenseVM[];
   refunds: CashSessionRefundVM[];
+  exchanges: CashSessionExchangeVM[];
   productsSummary: ProductSummaryItem[];
-  salesCount: number;
 }
 
-export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activeSessionSales, expenses: activeSessionExpenses, refunds: activeSessionRefunds, productsSummary, salesCount }) => {
+export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activeSessionSales, expenses: activeSessionExpenses, refunds: activeSessionRefunds, exchanges, productsSummary }) => {
   const [activeTab, setActiveTab] = useState<TabType>('sales');
   const fmt = useFormatters();
 
@@ -38,7 +38,7 @@ export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activ
                 : 'text-neutral hover:text-secondary'
             }`}
           >
-            Ventas ({salesCount})
+            Ventas ({activeSessionSales.length})
           </button>
           <button
             type="button"
@@ -73,6 +73,17 @@ export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activ
           >
             Devoluciones ({activeSessionRefunds.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('exchanges')}
+            className={`px-2 py-0.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              activeTab === 'exchanges'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-neutral hover:text-secondary'
+            }`}
+          >
+            Cambios ({exchanges.length})
+          </button>
         </div>
       </div>
 
@@ -99,7 +110,8 @@ export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activ
                       <span className="text-xs px-1 py-0.2 rounded bg-bg-dark text-neutral border border-border-card">
                         {sale.paymentMethodsLabel}
                       </span>
-                      {sale.status === SaleStatus.REFUNDED && (
+                      {sale.exchangeNote && <span className="text-xs px-1 rounded bg-indigo-500/10 text-indigo-600 font-sans font-bold">Cambio · {sale.exchangeNote}</span>}
+                      {sale.status === SaleStatus.REFUNDED && !sale.exchangeNote && (
                         <span className="text-xs px-1 rounded bg-rose-500/10 text-rose-500 font-sans font-bold">
                           Reembolsada
                         </span>
@@ -169,6 +181,26 @@ export const ClosingMovements: React.FC<ClosingMovementsProps> = ({ sales: activ
             </div>
           )
         )}
+
+        {/* Pestaña: Cambios */}
+        {activeTab === 'exchanges' &&
+          (exchanges.length === 0 ? (
+            <span className="text-xs text-neutral italic block py-2 text-center">Sin cambios en este turno</span>
+          ) : (
+            <div className="space-y-1.5">
+              {exchanges.map((exchange) => (
+                <div key={exchange.id} className="flex justify-between items-center gap-3 text-xs border-b border-border-card/40 pb-1 last:border-b-0 last:pb-0 font-mono">
+                  <div className="min-w-0">
+                    <span className="text-neutral mr-1.5">[{exchange.createdAtFormatted}]</span>
+                    <span className="text-secondary">
+                      {exchange.originalInvoiceNumber} → {exchange.newInvoiceNumber}
+                    </span>
+                  </div>
+                  <span className="shrink-0 font-bold text-indigo-600">{exchange.settlement}</span>
+                </div>
+              ))}
+            </div>
+          ))}
 
         {/* Pestaña: Devoluciones */}
         {activeTab === 'refunds' && (

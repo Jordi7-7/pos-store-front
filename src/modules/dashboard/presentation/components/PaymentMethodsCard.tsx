@@ -31,7 +31,7 @@ export const PaymentMethodsCard: React.FC<PaymentMethodsCardProps> = ({ data }) 
     <div className="bg-bg-card border border-border-card rounded-2xl p-4 shadow-sm flex flex-col justify-between h-full">
       <h3 className="text-sm font-bold text-secondary mb-2">Métodos de pago</h3>
 
-      <div className="flex flex-col sm:flex-row items-center gap-4 my-auto">
+      <div className="flex flex-wrap items-center justify-center gap-4 my-auto">
         {/* Donut Chart with Center Text */}
         <div className="relative w-32 h-32 flex items-center justify-center flex-shrink-0">
           <ResponsiveContainer width="100%" height="100%">
@@ -50,7 +50,7 @@ export const PaymentMethodsCard: React.FC<PaymentMethodsCardProps> = ({ data }) 
         </div>
 
         {/* Legend / Breakdown */}
-        <ul className="flex-1 w-full max-h-40 space-y-2 overflow-y-auto">
+        <ul className="flex-1 min-w-[11rem] max-h-40 space-y-2 overflow-y-auto">
           {methods.map((method) => (
             <li key={method.code} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-bg-dark/40 border border-border-card/40">
               <div className="flex min-w-0 items-center gap-2">

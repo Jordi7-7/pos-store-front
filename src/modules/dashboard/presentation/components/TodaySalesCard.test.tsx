@@ -13,6 +13,26 @@ describe('ventas de hoy', () => {
     expect(screen.getByText('Productos vendidos').parentElement?.textContent).toContain('2 unidades');
   });
 
+  it('los cambios se muestran aparte de las devoluciones, con lo cobrado y lo devuelto en ellos', () => {
+    render(
+      <TodaySalesCard totalSales={25} itemsCount={1} netSales={16} netItemsCount={0} refunds={{ totalRefunded: 5, itemsCount: 1, count: 1 }} exchanges={{ count: 3, itemsCount: 3, charged: 15, returned: 4 }} />,
+    );
+
+    expect(screen.getByText('1 dev. hoy')).toBeTruthy();
+    expect(screen.getByText('3 cambios')).toBeTruthy();
+    expect(screen.getByLabelText('Cambios de hoy').textContent).toBe('Cambios:+$15.00 cobrado-$4.00 devuelto3 prendas cambiadas');
+    expect(screen.getByText('Devoluciones:').closest('div')?.parentElement?.textContent).toContain('-$5.00');
+  });
+
+  it('un cambio sin diferencia no cuenta como devolución ni separa el bruto del neto', () => {
+    render(<TodaySalesCard totalSales={10} itemsCount={1} netSales={10} netItemsCount={1} refunds={{ totalRefunded: 0, itemsCount: 0, count: 0 }} exchanges={{ count: 1, itemsCount: 1, charged: 0, returned: 0 }} />);
+
+    expect(screen.getByLabelText('Cambios de hoy').textContent).toBe('Cambios:Sin diferencia1 prenda cambiada');
+    expect(screen.queryByText('Devoluciones:')).toBeNull();
+    expect(screen.getByText('Total vendido')).toBeTruthy();
+    expect(screen.queryByText(/Bruto/)).toBeNull();
+  });
+
   it('sin el dato neto (servidor anterior) muestra lo vendido', () => {
     render(<TodaySalesCard totalSales={35} itemsCount={3} />);
 

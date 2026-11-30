@@ -1,4 +1,6 @@
+import { Money } from '@/shared/domain/value-objects/money';
 import { expectedCashBalance } from './cash-closing';
+import { netProducts } from './shift-movements';
 import type { CashSessionDetailsEntity } from '../entities/cash-session.entity';
 
 export interface ProductSummaryItem {
@@ -14,8 +16,11 @@ export interface ClosingSummary {
   /** Lo cobrado y devuelto con cada método. */
   methods: CashSessionDetailsEntity['kpis']['methods'];
   expensesTotal: number;
-  /** Todo lo devuelto. */
+  /** Lo devuelto en devoluciones (sin los cambios). */
   refundsTotal: number;
+  /** Cambios de prenda del turno y lo devuelto en ellos. */
+  exchangesCount: number;
+  exchangeReturned: number;
   /** Lo devuelto en efectivo: lo único que sale de la caja. */
   cashRefunds: number;
   netSales: number;
@@ -27,20 +32,13 @@ export interface ClosingSummary {
   totalPieces: number;
 }
 
-/** Productos vendidos en el turno, agrupados por SKU, con lo realmente cobrado por cada uno. */
-export function summarizeProducts(sales: CashSessionDetailsEntity['sales']): ProductSummaryItem[] {
-  const bySku = new Map<string, ProductSummaryItem>();
-  for (const sale of sales) {
-    for (const item of sale.items) {
-      const sku = item.sku || 'N/A';
-      const attributes = item.attributeValues.join(' · ');
-      const entry = bySku.get(sku) ?? { sku, name: attributes ? `${item.productName} (${attributes})` : item.productName, quantity: 0, total: 0 };
-      entry.quantity += item.quantity;
-      entry.total += item.total;
-      bySku.set(sku, entry);
-    }
-  }
-  return [...bySku.values()];
+/** Productos del turno, agrupados por SKU, con lo realmente cobrado por cada uno. */
+export function summarizeProducts(details: CashSessionDetailsEntity | null): ProductSummaryItem[] {
+  if (!details) return [];
+  return netProducts(details).map(({ sku, name, attributeValues, quantity, total }) => {
+    const attributes = attributeValues.join(' · ');
+    return { sku, name: attributes ? `${name} (${attributes})` : name, quantity, total };
+  });
 }
 
 /**
@@ -48,18 +46,18 @@ export function summarizeProducts(sales: CashSessionDetailsEntity['sales']): Pro
  * El efectivo esperado de un turno aún abierto se calcula con la regla del arqueo.
  */
 export function buildClosingSummary(details: CashSessionDetailsEntity | null, fallbackOpeningBalance = 0): ClosingSummary {
-  const sales = details?.sales ?? [];
   const kpis = details?.kpis;
   const session = details?.session;
 
   const openingBalance = session?.openingBalance ?? fallbackOpeningBalance;
   const cashSales = kpis?.cashSales ?? 0;
   const expensesTotal = kpis?.totalExpenses ?? 0;
-  const refundsTotal = kpis?.totalRefunds ?? 0;
+  const exchangeReturned = kpis?.exchanges.returned ?? 0;
+  const refundsTotal = Money.of(kpis?.totalRefunds ?? 0).minus(Money.of(exchangeReturned)).toNumber();
   const cashRefunds = kpis?.cashRefunds ?? 0;
   const netSales = kpis?.netSales ?? 0;
-  const salesCount = kpis?.salesCount ?? sales.length;
-  const productsSummary = summarizeProducts(sales);
+  const salesCount = kpis?.salesCount ?? details?.sales.length ?? 0;
+  const productsSummary = summarizeProducts(details);
 
   return {
     openingBalance,
@@ -67,6 +65,8 @@ export function buildClosingSummary(details: CashSessionDetailsEntity | null, fa
     methods: kpis?.methods ?? [],
     expensesTotal,
     refundsTotal,
+    exchangesCount: kpis?.exchanges.count ?? 0,
+    exchangeReturned,
     cashRefunds,
     netSales,
     expectedCash: session?.expectedBalance ?? expectedCashBalance({ openingBalance, cashSales, expenses: expensesTotal, refunds: cashRefunds }),

@@ -21,6 +21,12 @@ const Step: React.FC<StepProps> = ({ label, value, note, tone = 'neutral' }) => 
   </div>
 );
 
+/** Bajo lo devuelto en efectivo: si hubo más por otros métodos, o de dónde sale. */
+function cashRefundsNote(kpis: CashSessionDetailsVM['kpis']): string {
+  if (kpis.cashRefunds !== kpis.totalRefunds) return `${kpis.totalRefundsFormatted} en total`;
+  return kpis.exchanges.returned > 0 ? 'Incluye lo devuelto en cambios' : kpis.refundsLabel;
+}
+
 /** Qué dice el arqueo: cuadró, sobra o falta (o aún no se ha contado). */
 const Verdict: React.FC<{ details: CashSessionDetailsVM }> = ({ details }) => {
   const { session } = details;
@@ -72,7 +78,7 @@ export const AuditReconciliation: React.FC<{ details: CashSessionDetailsVM }> = 
             <Step label="Fondo de apertura" value={session.openingBalanceFormatted} note="Base para dar cambio" />
             <Step label="Cobros en efectivo" value={`+${kpis.cashSalesFormatted}`} tone="in" note="Entró a la gaveta" />
             <Step label="Gastos y retiros" value={kpis.totalExpensesFormatted} tone="out" note={kpis.expensesLabel} />
-            <Step label="Devoluciones en efectivo" value={kpis.cashRefundsFormatted} tone="out" note={kpis.cashRefunds === kpis.totalRefunds ? kpis.refundsLabel : `${kpis.totalRefundsFormatted} en total`} />
+            <Step label="Devoluciones en efectivo" value={kpis.cashRefundsFormatted} tone="out" note={cashRefundsNote(kpis)} />
             <div className="col-span-2 min-w-0 rounded-lg bg-primary px-3 py-2 text-primary-foreground sm:col-span-1">
               <dt className="text-xs font-medium opacity-80">= Esperado</dt>
               <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight">{session.expectedBalanceFormatted}</dd>
@@ -90,16 +96,28 @@ export const AuditReconciliation: React.FC<{ details: CashSessionDetailsVM }> = 
             <dd className="font-medium tabular-nums">{method.salesFormatted}</dd>
           </div>
         ))}
-        {kpis.totalRefunds > 0 && (
+        {kpis.returnsTotal > 0 && (
           <div className="flex items-baseline gap-2">
             <dt className="text-muted-foreground">Devoluciones</dt>
-            <dd className="font-medium tabular-nums text-rose-600">{kpis.totalRefundsFormatted}</dd>
+            <dd className="font-medium tabular-nums text-rose-600">{kpis.returnsFormatted}</dd>
+          </div>
+        )}
+        {kpis.exchanges.returned > 0 && (
+          <div className="flex items-baseline gap-2">
+            <dt className="text-muted-foreground">Devuelto en cambios</dt>
+            <dd className="font-medium tabular-nums text-indigo-600">{kpis.exchangeReturnedFormatted}</dd>
           </div>
         )}
         <div className="flex items-baseline gap-2">
           <dt className="text-muted-foreground">Ventas netas</dt>
           <dd className="font-semibold tabular-nums text-secondary">{kpis.netSalesFormatted}</dd>
         </div>
+        {kpis.exchanges.count > 0 && (
+          <div className="flex items-baseline gap-2">
+            <dt className="text-muted-foreground">Cambios de prenda</dt>
+            <dd className="font-medium tabular-nums text-indigo-600">{kpis.exchanges.count}</dd>
+          </div>
+        )}
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground sm:ml-auto">
           <Info className="size-3.5" />
           Solo el efectivo entra a la gaveta.

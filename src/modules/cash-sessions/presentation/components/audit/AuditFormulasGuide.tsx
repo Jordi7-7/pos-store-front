@@ -69,14 +69,17 @@ export const AuditFormulasGuide: React.FC<AuditFormulasGuideProps> = ({ details,
               {details.kpis.methodsFormatted.map((method) => (
                 <div key={method.code}>(+) Ventas {method.name}: <span className="text-secondary font-bold">{method.salesFormatted}</span></div>
               ))}
-              <div>(-) Devoluciones Totales: <span className="text-amber-600 font-bold">{details.kpis.totalRefundsFormatted}</span></div>
+              <div>(-) Devoluciones: <span className="text-amber-600 font-bold">{details.kpis.returnsFormatted}</span></div>
+              {details.kpis.exchanges.returned > 0 && (
+                <div>(-) Devuelto en cambios: <span className="text-indigo-600 font-bold">{details.kpis.exchangeReturnedFormatted}</span></div>
+              )}
               <div className="border-t border-border-card/60 pt-1 mt-1 font-bold text-emerald-600 flex justify-between">
                 <span>(=) Total Ventas Netas:</span>
                 <span>{details.kpis.netSalesFormatted}</span>
               </div>
             </div>
             <p className="text-xs text-neutral leading-tight">
-              * Facturación neta comercial que generó la tienda en este turno sumando todos los métodos de pago menos las devoluciones.
+              * Facturación neta comercial que generó la tienda en este turno sumando todos los métodos de pago menos las devoluciones. De un cambio de prenda solo cuenta la diferencia.
             </p>
           </div>
         </div>

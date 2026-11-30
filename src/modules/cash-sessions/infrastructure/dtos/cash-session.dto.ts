@@ -91,6 +91,7 @@ export interface SessionExpense {
 }
 
 export interface SessionRefundItem {
+  amountRefunded?: number | string | null;
   id: string;
   refundId?: string;
   variantId?: string;
@@ -164,11 +165,27 @@ export interface SessionKPIs {
   salesCount: number;
   expensesCount: number;
   refundsCount: number;
+  /** Un servidor anterior no los manda. */
+  exchanges?: { count: number; charged: number; returned: number };
 }
 
 export interface DetailedSessionSale extends SessionSale {
   customerName?: string;
   totalItems?: number;
+}
+
+export interface SessionExchange {
+  id: string;
+  createdAt: string;
+  userName: string;
+  originalInvoiceNumber: string | null;
+  newInvoiceNumber: string | null;
+  newSaleId: string;
+  refundId: string;
+  returnedTotal: number;
+  newTotal: number;
+  charged: number;
+  returned: number;
 }
 
 export interface CashSessionDetails {
@@ -177,6 +194,8 @@ export interface CashSessionDetails {
   sales: DetailedSessionSale[];
   expenses: SessionExpense[];
   refunds: SessionRefund[];
+  /** Un servidor anterior no los manda. */
+  exchanges?: SessionExchange[];
 }
 
 /** Turno abierto: `GET /sales/cash-sessions/active` lo devuelve plano; `POST .../open` anidado. */

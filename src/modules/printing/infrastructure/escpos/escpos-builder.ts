@@ -518,6 +518,8 @@ export function buildClosingReceiptBytes(
   const cashSales = Number(sessionData.cashSales || 0);
   const expenses = Number(sessionData.expensesTotal || 0);
   const refunds = Number(sessionData.refundsTotal || 0);
+  const exchangesCount = Number(sessionData.exchangesCount || 0);
+  const exchangeReturned = Number(sessionData.exchangeReturnedTotal || 0);
   const cashRefunds = Number(sessionData.cashRefundsTotal ?? refunds);
   const expectedCash = Number(sessionData.expectedBalance ?? (openingCash + cashSales - expenses - cashRefunds));
   const countedCash = isClosed
@@ -582,6 +584,13 @@ export function buildClosingReceiptBytes(
   // Si hubo devoluciones en el turno, mostrarlas como deducción de ventas
   if (refunds > 0) {
     builder.row('(-) Devoluciones/Reemb:', `-${money(refunds)}`);
+  }
+  // Los cambios van aparte: en las ventas ya está lo que se pagó encima; aquí, lo que se devolvió en ellos
+  if (exchangeReturned > 0) {
+    builder.row('(-) Devuelto en cambios:', `-${money(exchangeReturned)}`);
+  }
+  if (exchangesCount > 0) {
+    builder.row('Cambios de Prenda:', `${exchangesCount}`);
   }
 
   builder

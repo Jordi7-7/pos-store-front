@@ -13,6 +13,13 @@ export interface DashboardMetrics {
       itemsCount: number;
       count: number;
     };
+    /** Cambios de prenda, aparte de las devoluciones; un servidor anterior no los manda. */
+    exchanges?: {
+      count: number;
+      itemsCount: number;
+      charged: number;
+      returned: number;
+    };
   };
   paymentMethods: {
     total: number;

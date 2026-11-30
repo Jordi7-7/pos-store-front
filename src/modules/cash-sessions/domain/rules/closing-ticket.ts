@@ -1,25 +1,16 @@
 import type { ClosingTicketData } from '@/modules/printing/domain/entities/ticket';
+import { Money } from '@/shared/domain/value-objects/money';
 import type { CashSessionDetailsEntity } from '../entities/cash-session.entity';
 import { CashSessionStatus } from '../enums';
+import { netProducts, plainReturns } from './shift-movements';
 
 /** Datos del corte Z de un turno, a partir de su resumen. Solo reordena lo que el servidor calculó. */
 export function buildClosingTicketData(details: CashSessionDetailsEntity): ClosingTicketData {
   const { session, kpis } = details;
 
-  // 1. Productos vendidos agrupados por SKU
-  const productMap = new Map<string, { sku: string; name: string; quantity: number; subtotal: number; discount: number; total: number }>();
-  for (const sale of details.sales) {
-    for (const item of sale.items) {
-      const sku = item.sku || 'N/A';
-      const entry = productMap.get(sku) ?? { sku, name: item.productName, quantity: 0, subtotal: 0, discount: 0, total: 0 };
-      entry.quantity += item.quantity;
-      entry.subtotal += item.subtotal;
-      entry.discount += item.discountAmount + item.globalDiscountAmount;
-      entry.total += item.total;
-      productMap.set(sku, entry);
-    }
-  }
-  const productsList = [...productMap.values()];
+  // 1. Productos del turno agrupados por SKU (sin lo que volvió en cambios)
+  const productsList = netProducts(details).map(({ sku, name, quantity, subtotal, discount, total }) => ({ sku, name, quantity, subtotal, discount, total }));
+  const refundsTotal = Money.of(kpis.totalRefunds).minus(Money.of(kpis.exchanges.returned)).toNumber();
 
   // 2. Subtotales y descuentos de las ventas
   const salesSubtotal = details.sales.reduce((sum, sale) => {
@@ -39,7 +30,9 @@ export function buildClosingTicketData(details: CashSessionDetailsEntity): Closi
     salesSubtotal: salesSubtotal > 0 ? salesSubtotal : undefined,
     discountsTotal: discountsTotal > 0 ? discountsTotal : undefined,
     expensesTotal: kpis.totalExpenses,
-    refundsTotal: kpis.totalRefunds > 0 ? kpis.totalRefunds : undefined,
+    refundsTotal: refundsTotal > 0 ? refundsTotal : undefined,
+    exchangesCount: kpis.exchanges.count,
+    exchangeReturnedTotal: kpis.exchanges.returned,
     cashRefundsTotal: kpis.cashRefunds,
     cashSales: kpis.cashSales,
     methodSales: kpis.methods.map((method) => ({ name: method.name, type: method.type, amount: method.sales })),
@@ -48,7 +41,7 @@ export function buildClosingTicketData(details: CashSessionDetailsEntity): Closi
     cashRegisterName: session.cashRegisterName,
     expensesList: details.expenses.map((expense) => ({ description: expense.description, amount: expense.amount, createdAt: expense.createdAt })),
     productsList,
-    refundsList: details.refunds.map((refund) => ({ id: refund.id, reason: refund.reason, items: refund.items })),
+    refundsList: plainReturns(details).map((refund) => ({ id: refund.id, reason: refund.reason, items: refund.items })),
     salesList: details.sales.map((sale) => ({
       invoiceNumber: sale.invoiceNumber,
       createdAt: sale.createdAt,

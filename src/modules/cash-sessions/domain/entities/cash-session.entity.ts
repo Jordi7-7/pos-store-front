@@ -47,9 +47,12 @@ export interface SessionKPIsEntity {
   /** Lo devuelto en efectivo: lo único que sale de la caja. */
   cashRefunds: number;
   methods: SessionMethodTotal[];
+  /** Ventas y devoluciones del turno, sin contar los cambios de prenda. */
   salesCount: number;
   expensesCount: number;
   refundsCount: number;
+  /** De los cambios: cuántos fueron, lo que los clientes pagaron encima y lo que se les devolvió. */
+  exchanges: { count: number; charged: number; returned: number };
 }
 
 export interface CashSessionSaleItemEntity {
@@ -107,6 +110,23 @@ export interface CashSessionRefundItemEntity {
   name: string;
   sku: string;
   quantity: number;
+  /** Lo devuelto por estas unidades. */
+  amount: number;
+}
+
+/** Un cambio de prenda del turno: la venta de la que viene y la de lo que se llevó (con su venta y su devolución en las listas). */
+export interface CashSessionExchangeEntity {
+  id: string;
+  createdAt: string;
+  userName: string;
+  originalInvoiceNumber: string;
+  newInvoiceNumber: string;
+  newSaleId: string;
+  refundId: string;
+  returnedTotal: number;
+  newTotal: number;
+  charged: number;
+  returned: number;
 }
 
 /** Una devolución; el método es por donde se devolvió el dinero. */
@@ -126,6 +146,7 @@ export interface CashSessionDetailsEntity {
   sales: CashSessionSaleEntity[];
   expenses: CashSessionExpenseEntity[];
   refunds: CashSessionRefundEntity[];
+  exchanges: CashSessionExchangeEntity[];
 }
 
 /** Turno abierto del usuario en una sucursal: lo que el POS necesita para vender. */

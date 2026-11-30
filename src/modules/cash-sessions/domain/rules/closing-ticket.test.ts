@@ -10,7 +10,7 @@ const details: CashSessionDetailsEntity = {
     status: CashSessionStatus.CLOSED, isClosed: true, openedAt: '2026-11-05T16:00:00Z', closedAt: '2026-11-05T18:00:00Z', openedByName: 'Ana',
     branchName: 'Centro', branchAddress: 'Calle 1', cashRegisterName: 'Caja 1', cashRegisterCode: '1', totalSales: 310,
   },
-  kpis: { grossSales: 310, netSales: 0, cashSales: 310, cardSales: 0, totalExpenses: 20, totalRefunds: 310, cashRefunds: 10, methods: [{ code: 'EFECTIVO', name: 'Efectivo', type: PaymentMethodType.CASH, sales: 310, refunds: 10 }], salesCount: 1, expensesCount: 1, refundsCount: 1 },
+  kpis: { grossSales: 310, netSales: 0, cashSales: 310, cardSales: 0, totalExpenses: 20, totalRefunds: 310, cashRefunds: 10, methods: [{ code: 'EFECTIVO', name: 'Efectivo', type: PaymentMethodType.CASH, sales: 310, refunds: 10 }], salesCount: 1, expensesCount: 1, refundsCount: 1, exchanges: { count: 0, charged: 0, returned: 0 } },
   sales: [{
     id: 'v', invoiceNumber: '001', createdAt: '2026-11-05T17:00:00Z', userName: 'Ana', customerName: 'X', customerIdentity: '1', totalItems: 3, status: SaleStatus.REFUNDED,
     subtotal: 330, discountAmount: 20, itemsDiscountAmount: 10, globalDiscountAmount: 10, total: 310,
@@ -21,7 +21,8 @@ const details: CashSessionDetailsEntity = {
     ],
   }],
   expenses: [{ id: 'e', description: 'Hielo', amount: 20, createdAt: '2026-11-05T17:10:00Z', userName: 'Ana', category: 'General' }],
-  refunds: [{ id: 'r', paymentMethod: 'EFECTIVO', paymentMethodName: 'Efectivo', paymentMethodType: PaymentMethodType.CASH, reason: 'Talla', items: [{ name: 'Camisa', sku: 'A', quantity: 1 }], totalRefunded: 310, createdAt: '2026-11-05T17:30:00Z', userName: 'Ana', invoiceNumber: '001' }],
+  refunds: [{ id: 'r', paymentMethod: 'EFECTIVO', paymentMethodName: 'Efectivo', paymentMethodType: PaymentMethodType.CASH, reason: 'Talla', items: [{ name: 'Camisa', sku: 'A', quantity: 1, amount: 310 }], totalRefunded: 310, createdAt: '2026-11-05T17:30:00Z', userName: 'Ana', invoiceNumber: '001' }],
+  exchanges: [],
 };
 
 describe('corte Z a partir del resumen del turno', () => {
@@ -40,7 +41,7 @@ describe('corte Z a partir del resumen del turno', () => {
   it('incluye gastos, devoluciones con sus artículos y la lista de ventas con sus métodos de pago', () => {
     const ticket = buildClosingTicketData(details);
     expect(ticket.expensesList).toEqual([{ description: 'Hielo', amount: 20, createdAt: '2026-11-05T17:10:00Z' }]);
-    expect(ticket.refundsList).toEqual([{ id: 'r', reason: 'Talla', items: [{ name: 'Camisa', sku: 'A', quantity: 1 }] }]);
+    expect(ticket.refundsList).toEqual([{ id: 'r', reason: 'Talla', items: [{ name: 'Camisa', sku: 'A', quantity: 1, amount: 310 }] }]);
     expect(ticket.salesList).toEqual([{ invoiceNumber: '001', createdAt: '2026-11-05T17:00:00Z', total: 310, paymentMethods: ['Efectivo'] }]);
     expect(ticket.salesSubtotal).toBe(330);
     expect(ticket.discountsTotal).toBe(20);

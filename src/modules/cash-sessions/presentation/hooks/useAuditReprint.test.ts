@@ -18,7 +18,7 @@ const entity: CashSessionDetailsEntity = {
     status: CashSessionStatus.OPEN, isClosed: false, openedAt: '2026-11-26T16:00:00Z', closedAt: null, openedByName: 'Cajero', branchName: 'Centro',
     branchAddress: '', cashRegisterName: 'Caja 1', cashRegisterCode: '1', totalSales: 1199,
   },
-  kpis: { grossSales: 1199, netSales: 1199, cashSales: 1199, cardSales: 0, totalExpenses: 0, totalRefunds: 0, cashRefunds: 0, methods: [], salesCount: 1, expensesCount: 0, refundsCount: 0 },
+  kpis: { grossSales: 1199, netSales: 1199, cashSales: 1199, cardSales: 0, totalExpenses: 0, totalRefunds: 0, cashRefunds: 0, methods: [], salesCount: 1, expensesCount: 0, refundsCount: 0, exchanges: { count: 0, charged: 0, returned: 0 } },
   sales: [
     {
       id: 'v1', invoiceNumber: '002-001-000000609', createdAt: '2026-11-27T02:28:00Z', userName: 'Cajero', customerName: 'Consumidor Final', customerIdentity: '9999999999999',
@@ -28,6 +28,7 @@ const entity: CashSessionDetailsEntity = {
   ],
   expenses: [],
   refunds: [],
+  exchanges: [],
 };
 
 describe('reimprimir una venta desde el detalle del turno', () => {

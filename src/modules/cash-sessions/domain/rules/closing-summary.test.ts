@@ -21,10 +21,11 @@ const details = (overrides: Partial<CashSessionDetailsEntity> = {}, session: Par
     status: CashSessionStatus.OPEN, isClosed: false, openedAt: '2026-11-05T16:00:00Z', closedAt: null, openedByName: 'C', branchName: 'B', branchAddress: '',
     cashRegisterName: 'Caja', cashRegisterCode: '1', totalSales: 0, ...session,
   },
-  kpis: { grossSales: 310, netSales: 0, cashSales: 310, cardSales: 0, totalExpenses: 0, totalRefunds: 310, cashRefunds: 310, methods: [], salesCount: 1, expensesCount: 0, refundsCount: 1 },
+  kpis: { grossSales: 310, netSales: 0, cashSales: 310, cardSales: 0, totalExpenses: 0, totalRefunds: 310, cashRefunds: 310, methods: [], salesCount: 1, expensesCount: 0, refundsCount: 1, exchanges: { count: 0, charged: 0, returned: 0 } },
   sales: [],
   expenses: [],
   refunds: [],
+  exchanges: [],
   ...overrides,
 });
 
@@ -35,20 +36,20 @@ describe('resumen del cierre', () => {
 
   it('un turno abierto sin esperado del servidor lo calcula con la regla del arqueo (sin coma flotante)', () => {
     const summary = buildClosingSummary(
-      details({ kpis: { grossSales: 0.3, netSales: 0.28, cashSales: 0.1, cardSales: 0.2, totalExpenses: 0.05, totalRefunds: 0.02, cashRefunds: 0.02, methods: [], salesCount: 2, expensesCount: 1, refundsCount: 1 } }, { openingBalance: 10, expectedBalance: null }),
+      details({ kpis: { grossSales: 0.3, netSales: 0.28, cashSales: 0.1, cardSales: 0.2, totalExpenses: 0.05, totalRefunds: 0.02, cashRefunds: 0.02, methods: [], salesCount: 2, expensesCount: 1, refundsCount: 1, exchanges: { count: 0, charged: 0, returned: 0 } } }, { openingBalance: 10, expectedBalance: null }),
     );
     expect(summary.expectedCash).toBe(10.03);
     expect(summary.avgTicket).toBe(0.14);
   });
 
   it('con ventas netas negativas las muestra tal cual y el ticket promedio no baja de cero', () => {
-    const kpis = { grossSales: 10, netSales: -15, cashSales: 10, cardSales: 0, totalExpenses: 0, totalRefunds: 25, cashRefunds: 25, methods: [], salesCount: 1, expensesCount: 0, refundsCount: 1 };
+    const kpis = { grossSales: 10, netSales: -15, cashSales: 10, cardSales: 0, totalExpenses: 0, totalRefunds: 25, cashRefunds: 25, methods: [], salesCount: 1, expensesCount: 0, refundsCount: 1, exchanges: { count: 0, charged: 0, returned: 0 } };
 
     expect(buildClosingSummary(details({ kpis }))).toMatchObject({ netSales: -15, avgTicket: 0 });
   });
 
   it('del cajón solo sale lo devuelto en efectivo, aunque se haya devuelto más por otros métodos', () => {
-    const kpis = { grossSales: 100, netSales: 40, cashSales: 70, cardSales: 30, totalExpenses: 0, totalRefunds: 60, cashRefunds: 10, methods: [], salesCount: 2, expensesCount: 0, refundsCount: 2 };
+    const kpis = { grossSales: 100, netSales: 40, cashSales: 70, cardSales: 30, totalExpenses: 0, totalRefunds: 60, cashRefunds: 10, methods: [], salesCount: 2, expensesCount: 0, refundsCount: 2, exchanges: { count: 0, charged: 0, returned: 0 } };
 
     const summary = buildClosingSummary(details({ kpis }, { openingBalance: 10, expectedBalance: null }));
 

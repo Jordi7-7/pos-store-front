@@ -78,6 +78,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ branchId }) => {
             netSales={metrics.today?.netSales}
             netItemsCount={metrics.today?.netItemsCount}
             refunds={metrics.today?.refunds}
+            exchanges={metrics.today?.exchanges}
           />
         </div>
         <div className="lg:col-span-4">

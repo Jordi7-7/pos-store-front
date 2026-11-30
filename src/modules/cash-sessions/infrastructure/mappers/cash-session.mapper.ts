@@ -81,6 +81,7 @@ export const toCashSessionDetailsEntity = (
     salesCount: Number(dto.kpis.salesCount || 0),
     expensesCount: Number(dto.kpis.expensesCount || 0),
     refundsCount: Number(dto.kpis.refundsCount || 0),
+    exchanges: dto.kpis.exchanges ?? { count: 0, charged: 0, returned: 0 },
   };
 
   const salesEntities: CashSessionSaleEntity[] = (dto.sales || []).map((sale) => {
@@ -163,6 +164,8 @@ export const toCashSessionDetailsEntity = (
       name: it.variant?.product?.name || 'Producto',
       sku: it.variant?.sku || 'N/A',
       quantity: Number(it.quantity || 0),
+      // Una devolución anterior no guardaba el importe exacto de la línea
+      amount: Number(it.amountRefunded ?? Number(it.priceRefunded || 0) * Number(it.quantity || 0)),
     })),
     totalRefunded: Number(ref.totalRefunded || 0),
     ...toRecordedPaymentMethod(ref),
@@ -177,6 +180,11 @@ export const toCashSessionDetailsEntity = (
     sales: salesEntities,
     expenses: expensesEntities,
     refunds: refundsEntities,
+    exchanges: (dto.exchanges ?? []).map((exchange) => ({
+      ...exchange,
+      originalInvoiceNumber: exchange.originalInvoiceNumber || 'Sin Folio',
+      newInvoiceNumber: exchange.newInvoiceNumber || 'Sin Folio',
+    })),
   };
 };
 
