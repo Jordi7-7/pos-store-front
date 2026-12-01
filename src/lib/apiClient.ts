@@ -21,6 +21,7 @@ export const configureApiClient = (hooks: HttpClientHooks): void => httpClient.c
 export const apiClient = {
   request: <T>(path: string, options?: RequestInit) => httpClient.request<T>(path, options),
   get: <T>(path: string, options?: RequestInit) => httpClient.get<T>(path, options),
+  getBlob: (path: string, options?: RequestInit) => httpClient.getBlob(path, options),
   post: <T>(path: string, body?: unknown, options?: RequestInit) => httpClient.post<T>(path, body, options),
   put: <T>(path: string, body?: unknown, options?: RequestInit) => httpClient.put<T>(path, body, options),
   patch: <T>(path: string, body?: unknown, options?: RequestInit) => httpClient.patch<T>(path, body, options),

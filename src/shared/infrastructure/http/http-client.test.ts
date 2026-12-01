@@ -237,3 +237,23 @@ describe('rutas con cookie (sesión web)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('HttpClient · archivos', () => {
+  it('getBlob devuelve el contenido con el token y renueva la sesión ante un 401', async () => {
+    fetchMock.mockResolvedValueOnce(contractError(401, 'UNAUTHORIZED'));
+    fetchMock.mockResolvedValueOnce(new Response('bytes', { status: 200, headers: { 'Content-Type': 'image/jpeg' } }));
+    const { client, hooks } = makeClient();
+
+    const file = await client.getBlob('/foto');
+
+    expect(await file.text()).toBe('bytes');
+    expect(hooks.refreshSession).toHaveBeenCalledTimes(1);
+    expect(sentHeaders(1).get('Authorization')).toBe('Bearer tok-1');
+  });
+
+  it('un archivo que no existe es un ApiError con su código, no un archivo con el error dentro', async () => {
+    fetchMock.mockResolvedValueOnce(contractError(404, 'MEDIA_NOT_FOUND'));
+    const { client } = makeClient();
+    await expect(client.getBlob('/foto')).rejects.toMatchObject({ code: 'MEDIA_NOT_FOUND' });
+  });
+});

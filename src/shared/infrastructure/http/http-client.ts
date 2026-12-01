@@ -42,6 +42,16 @@ export class HttpClient {
   }
 
   async request<T>(path: string, options: RequestInit = {}): Promise<T> {
+    return this.parseBody<T>(await this.fetchOk(path, options));
+  }
+
+  /** Un archivo (p. ej. una foto), con la misma sesión y los mismos errores que el resto. */
+  async getBlob(path: string, options: RequestInit = {}): Promise<Blob> {
+    return (await this.fetchOk(path, { ...options, method: 'GET' })).blob();
+  }
+
+  /** Envía, renueva la sesión si hace falta y convierte las respuestas fallidas en `ApiError`. */
+  private async fetchOk(path: string, options: RequestInit): Promise<Response> {
     let response = await this.send(path, options);
 
     if (response.status === 401 && !this.isRefreshExempt(path)) {
@@ -55,7 +65,7 @@ export class HttpClient {
     if (!response.ok) {
       throw await ApiError.fromResponse(response);
     }
-    return this.parseBody<T>(response);
+    return response;
   }
 
   get<T>(path: string, options?: RequestInit): Promise<T> {
