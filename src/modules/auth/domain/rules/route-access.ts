@@ -28,6 +28,7 @@ export const ROUTE_PERMISSIONS = {
   '/reportes/costo-ventas': APP_PERMISSIONS.VIEW_REPORTS,
   '/reportes/ventas-productos': APP_PERMISSIONS.VIEW_REPORTS,
   '/reportes/existencias-valuadas': APP_PERMISSIONS.VIEW_REPORTS,
+  '/reportes/inventario-fotos': APP_PERMISSIONS.VIEW_REPORTS,
   '/usuarios': APP_PERMISSIONS.VIEW_USERS,
   '/multimedia': APP_PERMISSIONS.VIEW_MEDIA,
   '/configuracion': APP_PERMISSIONS.VIEW_SETTINGS,

@@ -122,7 +122,7 @@ describe('dependencias entre módulos', () => {
  *
  *   domain/          entities/ enums/ rules/              (qué es el negocio: datos y reglas puras)
  *   application/     ports/ use-cases/ errors/            (qué se puede hacer: casos de uso y puertos)
- *   infrastructure/  repositories/ dtos/ mappers/ dependencies.ts   (cómo se hace: HTTP, impresora…)
+ *   infrastructure/  repositories/ dtos/ mappers/ files/ dependencies.ts   (cómo se hace: HTTP, impresora, archivos…)
  *   presentation/    components/ hooks/ stores/ view-models/        (cómo se muestra)
  */
 const MODULE_LAYOUT = new RegExp(
@@ -131,7 +131,7 @@ const MODULE_LAYOUT = new RegExp(
       'index\\.ts',
       'domain/(entities|enums|rules)/[^/]+',
       'application/(ports|use-cases|errors)/[^/]+',
-      'infrastructure/(repositories|dtos|mappers|escpos|labels|printers)/[^/]+',
+      'infrastructure/(repositories|dtos|mappers|escpos|labels|printers|files)/[^/]+',
       'infrastructure/dependencies\\.ts',
       'presentation/(components|hooks|stores|view-models)/.+',
     ].join('|') +

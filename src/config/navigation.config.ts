@@ -202,6 +202,13 @@ export const navigationConfig: NavItem[] = [
         icon: Boxes,
         permission: APP_PERMISSIONS.VIEW_REPORTS,
       },
+      {
+        id: 'reports-stock-photos',
+        label: 'Inventario con fotos',
+        path: '/reportes/inventario-fotos',
+        icon: ImageIcon,
+        permission: APP_PERMISSIONS.VIEW_REPORTS,
+      },
     ],
   },
   {

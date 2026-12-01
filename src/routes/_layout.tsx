@@ -90,6 +90,7 @@ function DashboardShell() {
     if (currentPath.startsWith('/reportes/costo-ventas')) return 'Reportes - Costo de ventas';
     if (currentPath.startsWith('/reportes/ventas-productos')) return 'Reportes - Ventas por producto';
     if (currentPath.startsWith('/reportes/existencias-valuadas')) return 'Reportes - Existencias valuadas';
+    if (currentPath.startsWith('/reportes/inventario-fotos')) return 'Reportes - Inventario con fotos';
     if (currentPath.startsWith('/reportes')) return 'Reportes';
     if (currentPath.startsWith('/usuarios')) return 'Personal y roles';
     if (currentPath.startsWith('/multimedia')) return 'Galería';

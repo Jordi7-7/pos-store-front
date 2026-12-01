@@ -50,7 +50,7 @@ modules/<módulo>/
 ```
 El núcleo compartido (`src/shared/`) sigue la misma lógica: `domain/{value-objects,enums,rules}` (`Money`, `PaymentMethod`, formato de importes, validación de entradas), `infrastructure/{http,scanner,images}` (`HttpClient`, `ApiError`, lector de códigos de barras con la cámara, compresión de fotos) y `presentation/{components,hooks,stores,formatting}` (formateadores de la tienda, catálogo `code → mensaje`, paginación).
 
-Regla de lectura: **domain no conoce a nadie; application solo conoce a domain; infrastructure implementa lo que application pide; presentation usa application a través de `dependencies.ts`.** `printing` añade `infrastructure/escpos/` y `infrastructure/printers/` (generador ESC/POS e impresora USB).
+Regla de lectura: **domain no conoce a nadie; application solo conoce a domain; infrastructure implementa lo que application pide; presentation usa application a través de `dependencies.ts`.** `printing` añade `infrastructure/escpos/` y `infrastructure/printers/` (generador ESC/POS e impresora USB). Lo que arma archivos para descargar (Excel, fotos reducidas) va en `infrastructure/files/`.
 
 ## Patrón por módulo (referencia: `sales`, `cash-sessions`, `cash-registers`, `printing`, `auth`, `branches`, `customers`, `media`, `products`, `users`, `reports`, `dashboard`, `purchases`)
 - **Datos:** la vista → hook (`presentation/hooks`) → **repositorio** (interfaz en `application/ports`, implementación `*HttpRepository` en `infrastructure`, que convierte DTO → entidad) o **caso de uso** (`application`) cuando hay reglas. Los hooks obtienen el repositorio/caso de uso de `infrastructure/dependencies.ts` (raíz de composición); **nunca** importan mappers, DTO ni clases HTTP (lo vigila `architecture.test.ts`).

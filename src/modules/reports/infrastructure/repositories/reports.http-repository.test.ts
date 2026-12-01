@@ -27,4 +27,15 @@ describe('ReportsHttpRepository', () => {
     await repository.valuedInventory();
     expect(api.get).toHaveBeenLastCalledWith('/reports/valued-inventory');
   });
+
+  it('inventario con fotos: envía solo los filtros puestos y las categorías separadas por comas', async () => {
+    api.get.mockResolvedValue({ data: [], meta: {} });
+    await repository.stockPhotos({ branchId: 'b1', categoryIds: ['c1', 'c2'], search: '', stockFilter: 'LOW', lowStockMax: 0, page: 2, limit: 25 });
+    await repository.stockPhotos({ categoryIds: [], photoFilter: 'WITH' });
+    expect(api.get.mock.calls.map(([path]) => path)).toEqual([
+      '/reports/stock-photos?branchId=b1&stockFilter=LOW&lowStockMax=0&page=2&limit=25&categoryIds=c1%2Cc2',
+      '/reports/stock-photos?photoFilter=WITH',
+    ]);
+  });
 });
+

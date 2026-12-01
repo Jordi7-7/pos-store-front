@@ -38,6 +38,7 @@ import { Route as LayoutInventarioTrasladoRouteImport } from './routes/_layout/i
 import { Route as LayoutReportesIndexRouteImport } from './routes/_layout/reportes/index'
 import { Route as LayoutReportesCostoVentasRouteImport } from './routes/_layout/reportes/costo-ventas'
 import { Route as LayoutReportesExistenciasValuadasRouteImport } from './routes/_layout/reportes/existencias-valuadas'
+import { Route as LayoutReportesInventarioFotosRouteImport } from './routes/_layout/reportes/inventario-fotos'
 import { Route as LayoutReportesVentasProductosRouteImport } from './routes/_layout/reportes/ventas-productos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -192,6 +193,12 @@ const LayoutReportesExistenciasValuadasRoute =
     path: '/reportes/existencias-valuadas',
     getParentRoute: () => LayoutRoute,
   } as any)
+const LayoutReportesInventarioFotosRoute =
+  LayoutReportesInventarioFotosRouteImport.update({
+    id: '/reportes/inventario-fotos',
+    path: '/reportes/inventario-fotos',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const LayoutReportesVentasProductosRoute =
   LayoutReportesVentasProductosRouteImport.update({
     id: '/reportes/ventas-productos',
@@ -227,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/inventario/traslado': typeof LayoutInventarioTrasladoRoute
   '/reportes/costo-ventas': typeof LayoutReportesCostoVentasRoute
   '/reportes/existencias-valuadas': typeof LayoutReportesExistenciasValuadasRoute
+  '/reportes/inventario-fotos': typeof LayoutReportesInventarioFotosRoute
   '/reportes/ventas-productos': typeof LayoutReportesVentasProductosRoute
   '/reportes/': typeof LayoutReportesIndexRoute
 }
@@ -257,6 +265,7 @@ export interface FileRoutesByTo {
   '/inventario/traslado': typeof LayoutInventarioTrasladoRoute
   '/reportes/costo-ventas': typeof LayoutReportesCostoVentasRoute
   '/reportes/existencias-valuadas': typeof LayoutReportesExistenciasValuadasRoute
+  '/reportes/inventario-fotos': typeof LayoutReportesInventarioFotosRoute
   '/reportes/ventas-productos': typeof LayoutReportesVentasProductosRoute
   '/reportes': typeof LayoutReportesIndexRoute
 }
@@ -290,6 +299,7 @@ export interface FileRoutesById {
   '/_layout/inventario/traslado': typeof LayoutInventarioTrasladoRoute
   '/_layout/reportes/costo-ventas': typeof LayoutReportesCostoVentasRoute
   '/_layout/reportes/existencias-valuadas': typeof LayoutReportesExistenciasValuadasRoute
+  '/_layout/reportes/inventario-fotos': typeof LayoutReportesInventarioFotosRoute
   '/_layout/reportes/ventas-productos': typeof LayoutReportesVentasProductosRoute
   '/_layout/reportes/': typeof LayoutReportesIndexRoute
 }
@@ -323,6 +333,7 @@ export interface FileRouteTypes {
     | '/inventario/traslado'
     | '/reportes/costo-ventas'
     | '/reportes/existencias-valuadas'
+    | '/reportes/inventario-fotos'
     | '/reportes/ventas-productos'
     | '/reportes/'
   fileRoutesByTo: FileRoutesByTo
@@ -353,6 +364,7 @@ export interface FileRouteTypes {
     | '/inventario/traslado'
     | '/reportes/costo-ventas'
     | '/reportes/existencias-valuadas'
+    | '/reportes/inventario-fotos'
     | '/reportes/ventas-productos'
     | '/reportes'
   id:
@@ -385,6 +397,7 @@ export interface FileRouteTypes {
     | '/_layout/inventario/traslado'
     | '/_layout/reportes/costo-ventas'
     | '/_layout/reportes/existencias-valuadas'
+    | '/_layout/reportes/inventario-fotos'
     | '/_layout/reportes/ventas-productos'
     | '/_layout/reportes/'
   fileRoutesById: FileRoutesById
@@ -600,6 +613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutReportesExistenciasValuadasRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/reportes/inventario-fotos': {
+      id: '/_layout/reportes/inventario-fotos'
+      path: '/reportes/inventario-fotos'
+      fullPath: '/reportes/inventario-fotos'
+      preLoaderRoute: typeof LayoutReportesInventarioFotosRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/reportes/ventas-productos': {
       id: '/_layout/reportes/ventas-productos'
       path: '/reportes/ventas-productos'
@@ -634,6 +654,7 @@ interface LayoutRouteChildren {
   LayoutInventarioTrasladoRoute: typeof LayoutInventarioTrasladoRoute
   LayoutReportesCostoVentasRoute: typeof LayoutReportesCostoVentasRoute
   LayoutReportesExistenciasValuadasRoute: typeof LayoutReportesExistenciasValuadasRoute
+  LayoutReportesInventarioFotosRoute: typeof LayoutReportesInventarioFotosRoute
   LayoutReportesVentasProductosRoute: typeof LayoutReportesVentasProductosRoute
   LayoutReportesIndexRoute: typeof LayoutReportesIndexRoute
 }
@@ -663,6 +684,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutReportesCostoVentasRoute: LayoutReportesCostoVentasRoute,
   LayoutReportesExistenciasValuadasRoute:
     LayoutReportesExistenciasValuadasRoute,
+  LayoutReportesInventarioFotosRoute: LayoutReportesInventarioFotosRoute,
   LayoutReportesVentasProductosRoute: LayoutReportesVentasProductosRoute,
   LayoutReportesIndexRoute: LayoutReportesIndexRoute,
 }

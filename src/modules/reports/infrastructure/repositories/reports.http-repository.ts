@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/apiClient';
-import type { ReportsRepository } from '../../application/ports/reports.repository';
+import type { ReportsRepository, StockPhotosQuery } from '../../application/ports/reports.repository';
+import type { StockPhotoPage } from '../../domain/entities/stock-photo.entity';
 import type { ProductSaleRow, SalesCostReportRow, ValuedInventoryPage } from '../../domain/entities/report.entity';
 
 const range = (startDate: string, endDate: string, branchId?: string): string => {
@@ -25,5 +26,19 @@ export class ReportsHttpRepository implements ReportsRepository {
     if (params?.branchId) query.append('branchId', params.branchId);
     const queryString = query.toString();
     return apiClient.get<ValuedInventoryPage>(`/reports/valued-inventory${queryString ? `?${queryString}` : ''}`);
+  }
+
+  stockPhotos({ categoryIds, ...filters }: StockPhotosQuery): Promise<StockPhotoPage> {
+    const query = new URLSearchParams();
+    for (const [name, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== '') query.append(name, String(value));
+    }
+    if (categoryIds?.length) query.append('categoryIds', categoryIds.join(','));
+    const queryString = query.toString();
+    return apiClient.get<StockPhotoPage>(`/reports/stock-photos${queryString ? `?${queryString}` : ''}`);
+  }
+
+  productPhoto(imageId: string): Promise<Blob> {
+    return apiClient.getBlob(`/reports/product-photos/${encodeURIComponent(imageId)}`);
   }
 }
