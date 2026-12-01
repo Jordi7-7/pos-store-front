@@ -1,6 +1,6 @@
 import { escapeHtml } from '@/shared/domain/rules/escape-html';
-import { toCsv } from '@/shared/domain/rules/csv';
 import type { Formatters } from '@/shared/presentation/formatting/formatters';
+import type { TableSheet } from '../../application/ports/table-export';
 import type { SalesCostReportRow } from '../../domain/entities/report.entity';
 import type { SalesCostTotals } from '../../domain/rules/report-totals';
 import { cell, reportDocumentHtml } from './report-document';
@@ -71,16 +71,71 @@ export function salesCostPrintHtml(rows: SalesCostReportRow[], totals: SalesCost
   });
 }
 
-/** CSV del informe: una línea por venta, seguida de una por cada producto vendido, y el gran total. */
-export function salesCostCsv(rows: SalesCostReportRow[], totals: SalesCostTotals, fmt: Formatters): string {
-  const headers = ['Tipo', 'Factura', 'Fecha', 'Cliente / Producto', 'SKU', 'Pzas', 'Costo Unit.', 'Precio Unit.', 'Total Venta', 'Total Costo', 'Diferencia / Margen'];
-  const lines: Array<Array<string | number>> = [];
-  for (const row of rows) {
-    lines.push(['VENTA', row.invoiceNumber, fmt.shortDate(row.createdAt), row.clientName, '', Math.floor(row.pieces), '', '', Number(row.salePrice).toFixed(2), Number(row.costPrice).toFixed(2), Number(row.difference).toFixed(2)]);
-    for (const item of row.items ?? []) {
-      lines.push(['PRODUCTO', row.invoiceNumber, '', item.productName, item.sku, item.quantity, item.unitCost.toFixed(2), item.unitPrice.toFixed(2), item.totalPrice.toFixed(2), item.totalCost.toFixed(2), item.profit.toFixed(2)]);
-    }
-  }
-  lines.push(['TOTAL', 'Gran total...', '', '', '', Math.floor(totals.pieces), '', '', totals.sales.toFixed(2), totals.cost.toFixed(2), totals.difference.toFixed(2)]);
-  return toCsv(headers, lines);
+/** El día de la venta en la zona horaria de la tienda, como fecha de Excel (sin hora). */
+function saleDay(iso: string, timezone: string): Date {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((item) => item.type === type)?.value);
+  return new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
+}
+
+/**
+ * El informe en dos hojas: una fila por venta y, aparte, una por producto vendido. Separadas para que la suma de una
+ * columna no cuente dos veces la misma venta.
+ */
+export function salesCostSheets(rows: SalesCostReportRow[], context: { tenantName: string; period: string; timezone: string }): TableSheet[] {
+  const titleLines = (title: string) => [context.tenantName || 'NEGOCIO', `${title} · Período: ${context.period}`];
+  return [
+    {
+      name: 'Ventas',
+      titleLines: titleLines('Costo de ventas por documento'),
+      columns: [
+        { header: 'Factura', width: 20 },
+        { header: 'Fecha', width: 13, format: 'date' },
+        { header: 'Cliente', width: 36 },
+        { header: 'Pzas', width: 9, total: true },
+        { header: 'Precio de venta', width: 17, format: 'money', total: true },
+        { header: 'Precio de costo', width: 17, format: 'money', total: true },
+        { header: 'Diferencia', width: 15, format: 'money', total: true },
+      ],
+      rows: rows.map((row) => [row.invoiceNumber, saleDay(row.createdAt, context.timezone), row.clientName, Number(row.pieces), Number(row.salePrice), Number(row.costPrice), Number(row.difference)]),
+    },
+    {
+      name: 'Detalle por producto',
+      titleLines: titleLines('Costo de ventas por producto'),
+      columns: [
+        { header: 'Factura', width: 20 },
+        { header: 'Fecha', width: 13, format: 'date' },
+        { header: 'Cliente', width: 30 },
+        { header: 'SKU', width: 20 },
+        { header: 'Producto', width: 40 },
+        { header: 'Vendidas', width: 11, total: true },
+        { header: 'Devueltas', width: 12, total: true },
+        { header: 'Netas', width: 9, total: true },
+        { header: 'Costo unit.', width: 13, format: 'money' },
+        { header: 'Precio unit.', width: 13, format: 'money' },
+        { header: 'Descuento', width: 13, format: 'money', total: true },
+        { header: 'Total venta', width: 14, format: 'money', total: true },
+        { header: 'Total costo', width: 14, format: 'money', total: true },
+        { header: 'Ganancia', width: 13, format: 'money', total: true },
+      ],
+      rows: rows.flatMap((row) =>
+        (row.items ?? []).map((item) => [
+          row.invoiceNumber,
+          saleDay(row.createdAt, context.timezone),
+          row.clientName,
+          item.sku,
+          item.productName,
+          item.quantity,
+          item.refundedQuantity,
+          item.netQuantity,
+          item.unitCost,
+          item.unitPrice,
+          item.discountAmount,
+          item.totalPrice,
+          item.totalCost,
+          item.profit,
+        ]),
+      ),
+    },
+  ];
 }

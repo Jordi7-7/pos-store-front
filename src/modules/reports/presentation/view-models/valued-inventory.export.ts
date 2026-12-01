@@ -1,6 +1,6 @@
 import { escapeHtml } from '@/shared/domain/rules/escape-html';
-import { toCsv } from '@/shared/domain/rules/csv';
 import type { Formatters } from '@/shared/presentation/formatting/formatters';
+import type { TableSheet } from '../../application/ports/table-export';
 import type { ValuedInventoryRow } from '../../domain/entities/report.entity';
 import type { InventoryTotals } from '../../domain/rules/report-totals';
 import { cell, reportDocumentHtml } from './report-document';
@@ -37,8 +37,18 @@ export function valuedInventoryPrintHtml(rows: ValuedInventoryRow[], totals: Inv
   });
 }
 
-export function valuedInventoryCsv(rows: ValuedInventoryRow[], totals: InventoryTotals): string {
-  const lines: Array<Array<string | number>> = rows.map((row) => [row.sku, row.name, Math.floor(row.quantity), Number(row.purchasePrice).toFixed(2), Number(row.totalValue).toFixed(2)]);
-  lines.push(['Gran total...', '', Math.floor(totals.quantity), '', totals.totalValue.toFixed(2)]);
-  return toCsv(['SKU', 'Nombre', 'Cantidad', 'Precio de compra', 'Total'], lines);
+/** Existencias valuadas en Excel: los importes y cantidades van como números para poder sumar y filtrar. */
+export function valuedInventorySheet(rows: ValuedInventoryRow[], context: { tenantName: string; printedOn: string }): TableSheet {
+  return {
+    name: 'Existencias valuadas',
+    titleLines: [context.tenantName || 'NEGOCIO', `Existencias valuadas · Generado el ${context.printedOn}`],
+    columns: [
+      { header: 'SKU', width: 22 },
+      { header: 'Nombre', width: 48 },
+      { header: 'Cantidad', width: 12, total: true },
+      { header: 'Precio de compra', width: 18, format: 'money' },
+      { header: 'Total', width: 16, format: 'money', total: true },
+    ],
+    rows: rows.map((row) => [row.sku, row.name, Number(row.quantity), Number(row.purchasePrice), Number(row.totalValue)]),
+  };
 }

@@ -10,7 +10,7 @@ const sheet: PhotoSheet = {
   titleLines: ['Mi tienda', 'Inventario con fotos'],
   photoHeader: 'Foto',
   missingPhotoText: 'Sin foto',
-  columns: [{ header: 'SKU', width: 20 }, { header: 'Cantidad', width: 12, format: 'quantity', total: true }],
+  columns: [{ header: 'SKU', width: 20 }, { header: 'Cantidad', width: 12, total: true }],
   rows: [
     { photo, photoKey: 'a', values: ['=1+1', 0.1] },
     { photo, photoKey: 'a', values: ['B', 0.2] },

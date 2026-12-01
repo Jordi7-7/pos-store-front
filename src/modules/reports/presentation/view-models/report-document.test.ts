@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createFormatters } from '@/shared/presentation/formatting/formatters';
 import type { SalesCostReportRow } from '../../domain/entities/report.entity';
-import { salesCostPrintHtml, salesCostCsv } from './sales-cost.export';
+import { salesCostPrintHtml, salesCostSheets } from './sales-cost.export';
+import { valuedInventorySheet } from './valued-inventory.export';
 
 const fmt = createFormatters({ currencyCode: 'USD', locale: 'es-EC', timezone: 'America/Guayaquil' });
 const totals = { pieces: 2, sales: 20, cost: 12, difference: 8 };
@@ -28,12 +29,29 @@ describe('informe de costo de ventas impreso', () => {
   });
 });
 
-describe('csv de costo de ventas', () => {
-  it('una línea por venta, otra por producto y el total, con comillas duplicadas', () => {
-    const lines = salesCostCsv([row], totals, fmt).split('\n');
-    expect(lines).toHaveLength(4);
-    expect(lines[2]).toContain('"A""1"');
-    expect(lines[3]).toContain('"TOTAL"');
-    expect(lines[3]).toContain('"20.00"');
+describe('excel de costo de ventas', () => {
+  const context = { tenantName: 'Mi tienda', period: '01/01 al 02/01', timezone: 'America/Guayaquil' };
+
+  it('una hoja con una fila por venta y otra con una por producto, cada dato en su columna', () => {
+    const [sales, detail] = salesCostSheets([row], context);
+
+    expect(sales?.columns.map((column) => column.header)).toEqual(['Factura', 'Fecha', 'Cliente', 'Pzas', 'Precio de venta', 'Precio de costo', 'Diferencia']);
+    expect(sales?.rows).toEqual([['F-1', new Date(Date.UTC(2026, 0, 2)), row.clientName, 2, 20, 12, 8]]);
+    expect(detail?.rows).toEqual([['F-1', new Date(Date.UTC(2026, 0, 2)), row.clientName, 'A"1', 'Tom & <b>Jerry</b>', 2, 0, 2, 6, 10, 0, 20, 12, 8]]);
+    expect(detail?.columns).toHaveLength(detail?.rows[0]?.length ?? 0);
+  });
+
+  it('la fecha es la del día en la tienda, no la de UTC', () => {
+    const [sales] = salesCostSheets([{ ...row, createdAt: '2026-01-02T03:00:00Z' }], context);
+    expect(sales?.rows[0]?.[1]).toEqual(new Date(Date.UTC(2026, 0, 1)));
+  });
+});
+
+describe('excel de existencias valuadas', () => {
+  it('una fila por variante con números, sin recortar cantidades decimales', () => {
+    const sheet = valuedInventorySheet([{ sku: 'A-1', name: 'Tela', quantity: 2.5, purchasePrice: 4, totalValue: 10 }], { tenantName: 'Mi tienda', printedOn: '05/01/2026' });
+
+    expect(sheet.rows).toEqual([['A-1', 'Tela', 2.5, 4, 10]]);
+    expect(sheet.columns.filter((column) => column.total).map((column) => column.header)).toEqual(['Cantidad', 'Total']);
   });
 });

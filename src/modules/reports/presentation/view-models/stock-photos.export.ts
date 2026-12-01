@@ -1,6 +1,7 @@
 import { escapeHtml } from '@/shared/domain/rules/escape-html';
 import type { Formatters } from '@/shared/presentation/formatting/formatters';
-import type { PhotoSheet, PhotoSheetColumn, ResizedPhoto } from '../../application/ports/photo-export';
+import type { PhotoSheet, ResizedPhoto } from '../../application/ports/photo-export';
+import type { TableColumn } from '../../application/ports/table-export';
 import type { StockPhotoPage } from '../../domain/entities/stock-photo.entity';
 import type { PhotosPerPage, StockCardMode } from '../../domain/enums/stock-photo.enums';
 import { attributeNames, attributeValue, branchTotals, buildStockCards, printPages, stockMatrix, stockTable, type PrintCard } from '../../domain/rules/stock-cards';
@@ -120,14 +121,14 @@ export function stockPhotosSheet(report: StockPhotoPage, photos: Map<string, Res
   const branches = report.meta.branches.length > 1 ? report.meta.branches : [];
   // Una columna por atributo, para poder filtrar por cada uno
   const attributes = attributeNames(report.data.flatMap((product) => product.variants));
-  const columns: PhotoSheetColumn[] = [
+  const columns: TableColumn[] = [
     { header: 'Producto', width: 34 },
-    ...attributes.map((name): PhotoSheetColumn => ({ header: name, width: 18 })),
+    ...attributes.map((name): TableColumn => ({ header: name, width: 18 })),
     { header: 'SKU', width: 22 },
     { header: 'Categoría', width: 18 },
-    ...branches.map((branch): PhotoSheetColumn => ({ header: branch.name, width: 14, format: 'quantity', total: true })),
-    { header: branches.length ? 'Cantidad total' : 'Cantidad', width: 15, format: 'quantity', total: true },
-    ...(options.showPrice ? [{ header: 'Precio de venta', width: 17, format: 'money' } satisfies PhotoSheetColumn] : []),
+    ...branches.map((branch): TableColumn => ({ header: branch.name, width: 14, total: true })),
+    { header: branches.length ? 'Cantidad total' : 'Cantidad', width: 15, total: true },
+    ...(options.showPrice ? [{ header: 'Precio de venta', width: 17, format: 'money' } satisfies TableColumn] : []),
   ];
   const rows = report.data.flatMap((product) =>
     product.variants.map((variant) => {

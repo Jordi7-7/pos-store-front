@@ -14,9 +14,9 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
 import { printHtml } from '@/shared/presentation/export/print-html';
-import { downloadCsv } from '@/shared/presentation/export/download-csv';
 import { salesCostTotals } from '../../domain/rules/report-totals';
-import { salesCostCsv, salesCostPrintHtml } from '../view-models/sales-cost.export';
+import { salesCostPrintHtml, salesCostSheets } from '../view-models/sales-cost.export';
+import { useExcelExport } from '../hooks/useExcelExport';
 import { useSalesCostReport } from '../hooks/useReports';
 import { Calendar } from '@/components/ui/calendar';
 import { Field } from '@/components/ui/field';
@@ -34,7 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatMoney, useTenant } from '@/modules/auth/presentation/hooks/useSession';
+import { formatMoney, useTenant, useTimezone } from '@/modules/auth/presentation/hooks/useSession';
 
 interface CostSalesTabProps {
   selectedBranchId?: string;
@@ -44,7 +44,10 @@ import { requireDateRange, type RequiredDateSpan } from '@/shared/domain/rules/d
 
 export const CostSalesTab: React.FC<CostSalesTabProps> = ({ selectedBranchId }) => {
   const fmt = useFormatters();
+  const timezone = useTimezone();
   const currentTenant = useTenant(); // el nombre del negocio ya está en la sesión: no hace falta pedirlo
+
+  const exportExcel = useExcelExport();
 
   // Use modular hook
   const { loading: costLoading, data: salesCostData, fetchSalesCost } = useSalesCostReport();
@@ -105,12 +108,13 @@ export const CostSalesTab: React.FC<CostSalesTabProps> = ({ selectedBranchId }) 
     printHtml(salesCostPrintHtml(salesCostData, totals, fmt, { tenantName: currentTenant?.name || '', period: periodText(), printedOn: fmt.shortDate(new Date()) }));
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (salesCostData.length === 0) {
       toast.warning('No hay datos para exportar');
       return;
     }
-    downloadCsv(`cogs_report_${format(dateRange?.from || new Date(), 'yyyyMMdd')}.csv`, salesCostCsv(salesCostData, totals, fmt));
+    const sheets = salesCostSheets(salesCostData, { tenantName: currentTenant?.name || '', period: periodText(), timezone });
+    await exportExcel(`costo_de_ventas_${format(dateRange?.from || new Date(), 'yyyyMMdd')}.xlsx`, sheets);
   };
 
   return (

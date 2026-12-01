@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { format } from 'date-fns';
 import { 
   FileSpreadsheet,
   FileText,
@@ -22,9 +23,9 @@ import {
 import { formatMoney, useTenant } from '@/modules/auth/presentation/hooks/useSession';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
 import { printHtml } from '@/shared/presentation/export/print-html';
-import { downloadCsv } from '@/shared/presentation/export/download-csv';
 import { inventoryTotals } from '../../domain/rules/report-totals';
-import { valuedInventoryCsv, valuedInventoryPrintHtml } from '../view-models/valued-inventory.export';
+import { valuedInventoryPrintHtml, valuedInventorySheet } from '../view-models/valued-inventory.export';
+import { useExcelExport } from '../hooks/useExcelExport';
 
 interface ValuedInventoryTabProps {
   selectedBranchId?: string;
@@ -32,6 +33,7 @@ interface ValuedInventoryTabProps {
 
 export const ValuedInventoryTab: React.FC<ValuedInventoryTabProps> = ({ selectedBranchId }) => {
   const fmt = useFormatters();
+  const exportExcel = useExcelExport();
   const currentTenant = useTenant(); // el nombre del negocio ya está en la sesión: no hace falta pedirlo
 
   const [page, setPage] = useState(1);
@@ -84,7 +86,8 @@ export const ValuedInventoryTab: React.FC<ValuedInventoryTabProps> = ({ selected
       return;
     }
     const full = await loadFullInventory();
-    downloadCsv(`reporte_existencias_valuadas_${new Date().toISOString().split('T')[0]}.csv`, valuedInventoryCsv(full.rows, full.totals));
+    const sheet = valuedInventorySheet(full.rows, { tenantName: currentTenant?.name || '', printedOn: fmt.shortDate(new Date()) });
+    await exportExcel(`existencias_valuadas_${format(new Date(), 'yyyyMMdd')}.xlsx`, [sheet]);
   };
 
   return (
