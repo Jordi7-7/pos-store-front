@@ -23,6 +23,7 @@ import {
 import { formatMoney, useTenant } from '@/modules/auth/presentation/hooks/useSession';
 import { useFormatters } from '@/modules/auth/presentation/hooks/useFormatters';
 import { printHtml } from '@/shared/presentation/export/print-html';
+import { getErrorMessage } from '@/shared/presentation/formatting/error-messages';
 import { inventoryTotals } from '../../domain/rules/report-totals';
 import { valuedInventoryPrintHtml, valuedInventorySheet } from '../view-models/valued-inventory.export';
 import { useExcelExport } from '../hooks/useExcelExport';
@@ -60,14 +61,18 @@ export const ValuedInventoryTab: React.FC<ValuedInventoryTabProps> = ({ selected
     };
   }, [meta]);
 
-  /** El informe completo (no solo la página que se ve) para imprimir o exportar; si falla, se usa lo que hay en pantalla. */
+  /**
+   * El informe completo (no solo la página que se ve) para imprimir o exportar. Si no llega, se avisa y no se genera
+   * nada: un archivo con una sola página parecería el inventario entero.
+   */
   const loadFullInventory = async () => {
     try {
       const full = await reportsRepository.valuedInventory({ branchId: selectedBranchId });
       return { rows: full.data, totals: inventoryTotals(full.data) };
     } catch (e) {
       console.error('Error al pedir el inventario valuado completo:', e);
-      return { rows: inventoryData, totals };
+      toast.error('No se generó el archivo', { description: getErrorMessage(e, 'No se pudo cargar el informe completo. Inténtalo de nuevo.') });
+      return null;
     }
   };
 
@@ -77,6 +82,7 @@ export const ValuedInventoryTab: React.FC<ValuedInventoryTabProps> = ({ selected
       return;
     }
     const full = await loadFullInventory();
+    if (!full) return;
     printHtml(valuedInventoryPrintHtml(full.rows, full.totals, fmt, { tenantName: currentTenant?.name || '', printedOn: fmt.shortDate(new Date()) }));
   };
 
@@ -86,6 +92,7 @@ export const ValuedInventoryTab: React.FC<ValuedInventoryTabProps> = ({ selected
       return;
     }
     const full = await loadFullInventory();
+    if (!full) return;
     const sheet = valuedInventorySheet(full.rows, { tenantName: currentTenant?.name || '', printedOn: fmt.shortDate(new Date()) });
     await exportExcel(`existencias_valuadas_${format(new Date(), 'yyyyMMdd')}.xlsx`, [sheet]);
   };
@@ -97,7 +104,7 @@ export const ValuedInventoryTab: React.FC<ValuedInventoryTabProps> = ({ selected
         {/* Actions */}
         <div className="flex items-center gap-2">
           <Button 
-            onClick={() => fetchValuedInventory()} 
+            onClick={() => fetchValuedInventory({ page, limit, branchId: selectedBranchId })}
             disabled={inventoryLoading}
             className="px-4 text-xs font-semibold h-9"
           >
