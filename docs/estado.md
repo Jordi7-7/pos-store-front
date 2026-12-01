@@ -5,9 +5,9 @@
 ## Cifras medidas
 | Comprobación | Resultado | Fecha |
 |---|---|---|
-| `pnpm typecheck` | limpio | 2026-11-22 |
-| `pnpm test` | 603 tests, 93 archivos | 2026-11-26 |
-| `pnpm lint` | 45 avisos (tope 45, solo baja) | 2026-11-26 |
+| `pnpm typecheck` | limpio | 2026-11-30 |
+| `pnpm test` | 785 tests, 122 archivos | 2026-11-30 |
+| `pnpm lint` | 45 avisos (tope 45, solo baja) | 2026-11-30 |
 | `any` escritos a mano (sin `components/ui` ni `routeTree.gen.ts`) | 0 | 2026-11-26 |
 | `pnpm e2e` (Playwright) | **36 en verde contra el backend real** (`confirm-dialog` falló una vez en una tanda anterior y pasa solo) (base de desarrollo `pos_store`), incluidos el filtro de existencias, «Buscar» con Enter, el foco del POS, la vista por documentos, crear con variantes y la importación por Excel | 2026-11-25 |
 
@@ -24,6 +24,9 @@ Al empezar el refactor: 22 tests, tope de lint 265, 202 `any`. Si una cifra empe
 - casos de uso con puertos; tickets con la moneda de la tienda; `POSView`, `CierreModal` y editores troceados.
 
 Pruebas contra el backend real: recorrido por API (2026-11-05) y 14 specs de Playwright en `e2e/`. Desde el 2026-11-09: devoluciones por línea (`saleItemId`), filtro de lotes por tipo y fecha obligatoria en los filtros por fecha (`shared/domain/rules/date-range.ts`).
+
+**Hecho el 2026-11-30 (comiteado en `dev`, sin publicar al escribir esto):**
+- **Reportes → Inventario con fotos** (`/reportes/inventario-fotos`): tarjetas con foto grande y cantidades (variantes juntas por foto o separadas; con 1–2 atributos, tabla cruzada o lista; con 3 o más, una columna por atributo, también en el Excel), filtros por categorías, existencias, texto y con/sin foto, precio de venta opcional (nunca el costo), PDF de 4 o 9 fotos por hoja y Excel con las fotos dentro (una fila por variante). Dependencia nueva: `exceljs` (se descarga solo al exportar, ~256 KB comprimido). Probado en Chromium con la compilación real, las cabeceras de seguridad de producción y una API simulada; **sin probar contra el backend real, con fotos de R2, en una impresora ni en Microsoft Excel** (el archivo se abrió con LibreOffice). **Desplegar antes el backend.**
 
 **Hecho el 2026-11-25 (sin comitear al escribir esto):**
 - **Crear con variantes en una sola pantalla** (ya no hay asistente de 3 pasos): datos del producto, opciones y tabla de variantes que se arma sola al marcar opciones y **conserva lo escrito** (`syncRows`). SKU derivados de los valores (`PLY-NEGRO-M`), avisos por fila (SKU repetido, venta en 0, bajo el costo, stock con costo 0), Enter baja de fila, se puede pegar desde Excel, y una combinación que no vendes se quita (y se restaura). Reglas en `domain/rules/variable-wizard.ts`; estado en `useVariableProductForm`.
@@ -53,6 +56,7 @@ Pruebas contra el backend real: recorrido por API (2026-11-05) y 14 specs de Pla
 - Los e2e de productos pulsan Enter en el buscador (ya no hay botón «Buscar»).
 
 ## Falta
+- **Catálogo para clientes** (pedido del dueño el 2026-11-30, para más adelante): generar un catálogo con **solo lo disponible**, a partir de «Reportes → Inventario con fotos». Falta decidir diseño, datos que se muestran (precio, tallas, contacto) y cómo se comparte (PDF o enlace). Nunca incluye el costo.
 - Repasar a mano 429/403/409 contra el backend real.
 - Quitar el último `any` y bajar los avisos de lint.
 - Offline: se prepara (repositorios como puertos, `clientRequestId`) pero no se implementa; antes hay que decidir alcance, factura provisional y conflictos.
