@@ -3,14 +3,15 @@ import type React from 'react';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 import { getErrorMessage } from '@/shared/presentation/formatting/error-messages';
+import type { ImportVariant } from '../../application/ports/purchases.repository';
+import type { SheetLine } from '../../domain/rules/purchase-lines';
 import { isPurchaseTemplate, mergeImportErrors, normalizePurchaseRows, rowLimitMessage, type SheetItem } from '../../domain/rules/purchase-sheet';
 import { usePurchaseImport } from './usePurchaseImport';
 
 interface Options {
   branchId?: string;
-  supplierId: string;
-  invoiceNumber: string;
-  onImported: () => void;
+  /** Recibe las filas del Excel ya resueltas contra el catálogo; el ingreso se registra desde la pantalla, no aquí. */
+  onLoad: (lines: SheetLine[]) => void;
 }
 
 /** Cabeceras de la primera fila de la hoja, para comprobar que es la plantilla correcta. */
@@ -24,11 +25,12 @@ function readHeaders(sheet: XLSX.WorkSheet): string[] {
   return headers;
 }
 
-/** Flujo del ingreso masivo: leer el Excel, validar los SKU en el servidor y confirmar. Las reglas viven en `purchase-sheet`. */
-export function usePurchaseSheetImport({ branchId, supplierId, invoiceNumber, onImported }: Options) {
+/** Flujo del ingreso masivo: leer el Excel, validar los SKU en el servidor y cargar las filas a la pantalla. Las reglas viven en `purchase-sheet`. */
+export function usePurchaseSheetImport({ branchId, onLoad }: Options) {
   const [items, setItems] = useState<SheetItem[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [names, setNames] = useState<Record<string, string>>({});
+  const [variants, setVariants] = useState<Record<string, ImportVariant>>({});
   const [isValidating, setIsValidating] = useState(false);
   const [isValidated, setIsValidated] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -39,19 +41,13 @@ export function usePurchaseSheetImport({ branchId, supplierId, invoiceNumber, on
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const { validateImport, importPurchases, isImporting, resetValidation } = usePurchaseImport({
-    onImportSuccess: () => {
-      toast.success('¡Ingreso masivo registrado con éxito en Kardex y stock actualizado!');
-      reset();
-      onImported();
-    },
-    onImportError: (err) => toast.error(getErrorMessage(err, 'Error al procesar la carga masiva.')),
-  });
+  const { validateImport, resetValidation } = usePurchaseImport();
 
   const reset = () => {
     setItems([]);
     setErrors({});
     setNames({});
+    setVariants({});
     setFileName('');
     setGlobalError(null);
     setIsValidated(false);
@@ -98,6 +94,7 @@ export function usePurchaseSheetImport({ branchId, supplierId, invoiceNumber, on
         onSuccess: (data) => {
           setErrors(mergeImportErrors(parsed, data.errors));
           setNames(data.names);
+          setVariants(data.variants);
           setIsValidated(true);
           setIsValidating(false);
         },
@@ -139,13 +136,19 @@ export function usePurchaseSheetImport({ branchId, supplierId, invoiceNumber, on
     fileInputRef.current?.click();
   };
 
-  const confirm = () => {
-    if (items.length === 0 || !branchId) return;
-    importPurchases({ branchId, supplierId: supplierId || undefined, items, invoiceNumber: invoiceNumber.trim() || undefined });
+  /** Pasa las filas a la pantalla del ingreso: el proveedor, la referencia y el registro se hacen allí. */
+  const loadToScreen = () => {
+    if (!canConfirm) return;
+    const lines = items.flatMap((item): SheetLine[] => {
+      const product = variants[item.sku];
+      return product ? [{ product, quantity: item.quantity }] : [];
+    });
+    reset();
+    onLoad(lines);
   };
 
   const errorCount = Object.keys(errors).length;
-  const canConfirm = isValidated && errorCount === 0 && !globalError && !isImporting && !isValidating;
+  const canConfirm = isValidated && errorCount === 0 && !globalError && !isValidating;
 
-  return { items, errors, names, errorCount, fileName, globalError, isValidating, isValidated, isImporting, canConfirm, fileInputRef, onFileSelected, pickFile, confirm, reset };
+  return { items, errors, names, errorCount, fileName, globalError, isValidating, isValidated, canConfirm, fileInputRef, onFileSelected, pickFile, loadToScreen, reset };
 }

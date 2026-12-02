@@ -17,35 +17,30 @@ export interface PurchasesQuery {
   limit?: number;
 }
 
-export interface BulkPurchaseItemInput {
-  sku: string;
-  quantity: number;
-  cost?: number;
-}
-
 export interface ImportValidationItem {
   sku: string;
   quantity: number;
 }
 
-/** Errores y nombres de producto por SKU tras validar una importación. */
+/** Producto al que corresponde un SKU del archivo. */
+export interface ImportVariant {
+  id: string;
+  sku: string;
+  productName: string;
+  purchasePrice: number;
+}
+
+/** Errores, nombres y productos por SKU (tal como viene en el archivo) tras validar una importación. */
 export interface ImportValidation {
   errors: Record<string, string>;
   names: Record<string, string>;
+  variants: Record<string, ImportVariant>;
 }
 
-export interface BulkImportInput {
-  branchId: string;
-  items: BulkPurchaseItemInput[];
-  invoiceNumber?: string;
-  supplierId?: string;
-}
-
-/** Puerto de salida: compras de mercancía y su importación masiva. */
+/** Puerto de salida: compras de mercancía y la validación de su importación masiva. */
 export interface PurchasesRepository {
   list(query?: PurchasesQuery): Promise<PaginatedResult<PurchaseEntity>>;
   register(input: RegisterPurchaseInput): Promise<PurchaseEntity>;
   cancel(id: string): Promise<void>;
   validateImport(items: ImportValidationItem[]): Promise<ImportValidation>;
-  import(input: BulkImportInput): Promise<PurchaseEntity>;
 }

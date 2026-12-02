@@ -3,7 +3,7 @@ import type React from 'react';
 import { toast } from 'sonner';
 import type { ScanFeedback } from '@/shared/presentation/components/BarcodeScannerDialog';
 import { useVariantSearch } from '@/modules/products/presentation/hooks';
-import { addScannedProduct, assignProduct, emptyPurchaseLine, purchaseTotal, removeLine, type PurchaseLine } from '../../domain/rules/purchase-lines';
+import { addScannedProduct, assignProduct, emptyPurchaseLine, mergeSheetLines, purchaseTotal, removeLine, type PurchaseLine, type SheetLine } from '../../domain/rules/purchase-lines';
 
 type Column = 'sku' | 'quantity' | 'unitCost';
 
@@ -59,6 +59,9 @@ export function usePurchaseLines() {
     }
   };
 
+  /** Las filas de un Excel entran a lo que ya está en pantalla. */
+  const loadSheet = (incoming: SheetLine[]) => setLines((prev) => mergeSheetLines(prev, incoming));
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, row: number, col: Column) => {
     const isLast = row === lines.length - 1;
     if (event.key === 'ArrowDown') {
@@ -89,5 +92,5 @@ export function usePurchaseLines() {
 
   const total = useMemo(() => purchaseTotal(lines), [lines]);
 
-  return { lines, total, updateRow, addRow, removeRow, selectProduct, scan, onKeyDown, reset };
+  return { lines, total, updateRow, addRow, removeRow, selectProduct, scan, loadSheet, onKeyDown, reset };
 }

@@ -78,7 +78,7 @@ test('compras: registrar un ingreso sube el stock, sale en el historial y al anu
   }
 });
 
-test('compras: la carga masiva por Excel valida los SKU, marca los que no existen y ingresa el stock', async ({ page, request }) => {
+test('compras: la carga masiva por Excel valida los SKU, marca los que no existen, carga las filas a la pantalla y el ingreso se registra desde ahí', async ({ page, request }) => {
   const admin = await adminApi(request);
   const stamp = Date.now().toString().slice(-8);
   const sku = `E2EC${stamp}`;
@@ -100,16 +100,16 @@ test('compras: la carga masiva por Excel valida los SKU, marca los que no existe
     await page.getByRole('button', { name: /Carga masiva/i }).click();
     const dialog = page.getByRole('dialog');
 
-    // 1. Archivo con un SKU inexistente: se marca y no deja confirmar
+    // 1. Archivo con un SKU inexistente: se marca y no deja cargar
     await dialog.locator('input[type="file"]').setInputFiles({
       name: 'ingresos.xlsx',
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: excel([{ SKU: sku, Cantidad: 6 }, { SKU: `NOEXISTE${stamp}`, Cantidad: 1 }]),
     });
     await expect(dialog.getByText(/SKU\(s\) no válidos/)).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /Confirmar e Ingresar/ })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: /Cargar a la pantalla/ })).toBeDisabled();
 
-    // 2. Cambiar de archivo: solo el SKU bueno, y se ingresa
+    // 2. Cambiar de archivo: solo el SKU bueno; se carga a la pantalla sin registrar nada todavía
     await dialog.getByRole('button', { name: 'Cambiar Archivo' }).click();
     await dialog.locator('input[type="file"]').setInputFiles({
       name: 'ingresos.xlsx',
@@ -117,9 +117,20 @@ test('compras: la carga masiva por Excel valida los SKU, marca los que no existe
       buffer: excel([{ SKU: sku, Cantidad: 6 }]),
     });
     await expect(dialog.getByText('¡Validación exitosa!')).toBeVisible();
-    const imported = page.waitForResponse((r) => r.url().endsWith('/purchases/import') && r.request().method() === 'POST');
-    await dialog.getByRole('button', { name: /Confirmar e Ingresar/ }).click();
-    expect((await imported).status()).toBe(201);
+    await dialog.getByRole('button', { name: /Cargar a la pantalla/ }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('[data-col="sku"]').first()).toHaveValue(sku);
+    expect(stockOf(await find())).toBe(0); // cargar no ingresa nada
+
+    // 3. El costo llega cargado con el del producto y se puede cambiar; el ingreso se registra con el botón del formulario
+    const cost = page.locator('[data-col="unitCost"]').first();
+    await expect(cost).toHaveValue('25');
+    await cost.fill('30');
+    const registered = page.waitForResponse((r) => r.url().endsWith('/purchases') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: /Registrar Ingreso/ }).click();
+    const response = await registered;
+    expect(response.status()).toBe(201);
+    expect(response.request().postDataJSON().items[0]).toMatchObject({ quantity: 6, purchasePrice: 30 });
     expect(stockOf(await find())).toBe(6);
   } finally {
     const leftovers = (await admin.call<ProductsPage>('GET', '/products?search=E2EC&limit=50')).data.data.filter((p) => p.name.startsWith('Producto e2e compra '));

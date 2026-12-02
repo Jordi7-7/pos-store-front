@@ -27,6 +27,7 @@ export const PurchaseFormRow: React.FC<PurchaseFormRowProps> = ({
 }) => {
   const fmt = useFormatters();
   const [isQtyFocused, setIsQtyFocused] = React.useState(false);
+  const [isCostFocused, setIsCostFocused] = React.useState(false);
 
   return (
     <TableRow className="hover:bg-muted/10 transition-colors">
@@ -81,8 +82,28 @@ export const PurchaseFormRow: React.FC<PurchaseFormRowProps> = ({
           className="w-full text-right bg-card border border-border rounded-lg py-1 px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
         />
       </TableCell>
-      <TableCell className="p-2 text-right font-mono text-xs text-foreground/80">
-        {fmt.money(item.unitCost || 0)}
+      <TableCell className="p-2">
+        <input
+          type="number"
+          value={item.unitCost === 0 && isCostFocused ? '' : item.unitCost}
+          onChange={(e) => {
+            const parsed = parseFloat(e.target.value);
+            onUpdateRow(index, { unitCost: Number.isFinite(parsed) ? Math.max(0, parsed) : 0 });
+          }}
+          onFocus={(e) => {
+            setIsCostFocused(true);
+            e.target.select();
+          }}
+          onBlur={() => setIsCostFocused(false)}
+          onKeyDown={(e) => onKeyDown(e, index, 'unitCost')}
+          data-row={index}
+          data-col="unitCost"
+          min="0"
+          step="0.01"
+          disabled={!item.variantId}
+          title="Costo de compra de esta vez; se propone el costo actual del producto"
+          className="w-full text-right bg-card border border-border rounded-lg py-1 px-2.5 text-xs font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+        />
       </TableCell>
       <TableCell className="p-2 text-right font-bold text-foreground/80 font-mono text-xs">
         {fmt.money(lineSubtotal(item))}

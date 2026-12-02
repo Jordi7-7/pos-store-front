@@ -123,7 +123,14 @@ export const PurchaseForm: React.FC<PurchaseFormProps> = ({ onSuccess }) => {
               <span>Registrar Ingreso (Kardex)</span>
             </button>
           </form>
-          <BulkPurchaseModal isOpen={isBulkOpen} onClose={() => setIsBulkOpen(false)} />
+          <BulkPurchaseModal
+            isOpen={isBulkOpen}
+            onClose={() => setIsBulkOpen(false)}
+            onLoadLines={(lines) => {
+              rows.loadSheet(lines);
+              toast.success(`${lines.length} ${lines.length === 1 ? 'producto cargado' : 'productos cargados'} desde el Excel. Revisa, elige el proveedor y registra el ingreso.`);
+            }}
+          />
         </CardContent>
       </Card>
     </div>

@@ -1,7 +1,6 @@
 import { apiClient } from '@/lib/apiClient';
 import type { PaginatedResult } from '@/shared/domain/value-objects/paginated';
 import type {
-  BulkImportInput,
   ImportValidation,
   ImportValidationItem,
   PurchasesQuery,
@@ -35,9 +34,5 @@ export class PurchasesHttpRepository implements PurchasesRepository {
 
   validateImport(items: ImportValidationItem[]): Promise<ImportValidation> {
     return apiClient.post<ImportValidation>('/purchases/validate-import', { items });
-  }
-
-  async import(input: BulkImportInput): Promise<PurchaseEntity> {
-    return toPurchaseEntity(await apiClient.post<PurchaseDto>('/purchases/import', input));
   }
 }

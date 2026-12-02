@@ -38,15 +38,14 @@ describe('repositorio de compras', () => {
     expect(api.get).toHaveBeenCalledWith('/purchases');
   });
 
-  it('registrar, anular, validar e importar usan las rutas del backend', async () => {
+  it('registrar, anular y validar usan las rutas del backend', async () => {
     api.post.mockResolvedValue(purchaseDto);
     api.patch.mockResolvedValue(undefined);
     const repository = new PurchasesHttpRepository();
     await repository.register({ branchId: 'b1', items: [] });
     await repository.cancel('p1');
     await repository.validateImport([{ sku: 'A', quantity: 1 }]);
-    await repository.import({ branchId: 'b1', items: [] });
-    expect(api.post.mock.calls.map(([path]) => path)).toEqual(['/purchases', '/purchases/validate-import', '/purchases/import']);
+    expect(api.post.mock.calls.map(([path]) => path)).toEqual(['/purchases', '/purchases/validate-import']);
     expect(api.patch).toHaveBeenCalledWith('/purchases/p1/cancel', {});
   });
 });

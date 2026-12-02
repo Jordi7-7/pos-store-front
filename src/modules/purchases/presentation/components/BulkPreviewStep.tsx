@@ -9,21 +9,19 @@ interface BulkPreviewStepProps {
   errors: Record<string, string>;
   names: Record<string, string>;
   errorCount: number;
-  invoiceNumber: string;
   branchId?: string;
   branchName?: string;
   globalError: string | null;
   isValidating: boolean;
   isValidated: boolean;
-  isImporting: boolean;
   canConfirm: boolean;
   onReset: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-/** Paso 2 del ingreso masivo: vista previa del archivo, avisos de validación y confirmación. */
-export const BulkPreviewStep: React.FC<BulkPreviewStepProps> = ({ fileName, items, errors, names, errorCount, invoiceNumber, branchId, branchName, globalError, isValidating, isValidated, isImporting, canConfirm, onReset, onConfirm, onCancel }) => (
+/** Paso 2 del ingreso masivo: vista previa del archivo, avisos de validación y paso de las filas a la pantalla del ingreso. */
+export const BulkPreviewStep: React.FC<BulkPreviewStepProps> = ({ fileName, items, errors, names, errorCount, branchId, branchName, globalError, isValidating, isValidated, canConfirm, onReset, onConfirm, onCancel }) => (
           <div className="space-y-4 py-3">
             <div className="flex flex-wrap justify-between items-center gap-2 bg-muted/20 border border-border rounded-xl p-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -32,11 +30,6 @@ export const BulkPreviewStep: React.FC<BulkPreviewStepProps> = ({ fileName, item
                 <span className="text-xs text-muted-foreground bg-muted border border-border px-2 py-0.5 rounded-md font-mono">
                   {items.length} registros
                 </span>
-                {invoiceNumber && (
-                  <span className="text-xs text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md font-mono font-bold">
-                    Ref: {invoiceNumber}
-                  </span>
-                )}
                 {branchId && (
                   <span className="inline-flex items-center gap-1 text-xs text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-md font-semibold">
                     <Building className="w-2.5 h-2.5" />
@@ -47,7 +40,6 @@ export const BulkPreviewStep: React.FC<BulkPreviewStepProps> = ({ fileName, item
 
               <button
                 onClick={onReset}
-                disabled={isImporting}
                 className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border border-border hover:bg-muted px-2.5 py-1.2 rounded-lg transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -83,7 +75,7 @@ export const BulkPreviewStep: React.FC<BulkPreviewStepProps> = ({ fileName, item
                     <CheckCircle2 className="w-4.5 h-4.5 text-emerald-500 shrink-0" />
                     <div>
                       <p className="font-semibold">¡Validación exitosa!</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">Todos los SKUs existen y están listos para ingresar al inventario de la sucursal.</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Todos los SKUs existen. Pulsa «Cargar a la pantalla» para revisarlos, elegir el proveedor y registrar el ingreso.</p>
                     </div>
                   </div>
                 ) : null}
@@ -100,8 +92,7 @@ export const BulkPreviewStep: React.FC<BulkPreviewStepProps> = ({ fileName, item
                 <div className="flex justify-end gap-3 pt-3 border-t border-border mt-3">
                   <button
                     onClick={onCancel}
-                    disabled={isImporting}
-                    className="text-xs font-semibold text-secondary hover:bg-muted border border-border px-4 py-2 rounded-xl transition-colors cursor-pointer"
+                        className="text-xs font-semibold text-secondary hover:bg-muted border border-border px-4 py-2 rounded-xl transition-colors cursor-pointer"
                   >
                     Cancelar
                   </button>
@@ -110,8 +101,7 @@ export const BulkPreviewStep: React.FC<BulkPreviewStepProps> = ({ fileName, item
                     disabled={!canConfirm}
                     className="flex items-center gap-1.5 text-xs font-bold text-white bg-primary hover:bg-primary/95 disabled:bg-muted disabled:text-muted-foreground px-4 py-2 rounded-xl transition-all shadow-lg cursor-pointer disabled:cursor-not-allowed"
                   >
-                    {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                    Confirmar e Ingresar
+                    Cargar a la pantalla
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>

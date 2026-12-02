@@ -54,6 +54,26 @@ export function addScannedProduct(lines: PurchaseLine[], product: { id: string; 
   return assignProduct([...lines, emptyPurchaseLine()], lines.length, product);
 }
 
+/** Una fila del Excel ya resuelta contra el catálogo. */
+export interface SheetLine {
+  product: { id: string; sku: string; productName: string; purchasePrice: number };
+  quantity: number;
+}
+
+/**
+ * Las filas de un Excel entran al ingreso que ya está en pantalla: lo escrito antes se conserva, un producto que ya estaba
+ * suma su cantidad en la misma fila, y al final queda una fila vacía para seguir escribiendo.
+ */
+export function mergeSheetLines(lines: PurchaseLine[], incoming: readonly SheetLine[]): PurchaseLine[] {
+  const merged = filledLines(lines).map((line) => ({ ...line }));
+  for (const { product, quantity } of incoming) {
+    const existing = merged.find((line) => line.variantId === product.id);
+    if (existing) existing.quantity = (existing.quantity || 0) + quantity;
+    else merged.push({ variantId: product.id, variantSku: product.sku, productName: product.productName, quantity, unitCost: Number(product.purchasePrice || 0) });
+  }
+  return [...merged, emptyPurchaseLine()];
+}
+
 export function toPurchaseRequest(lines: PurchaseLine[], branchId: string, supplierId: string, invoiceNumber: string): PurchaseRequest {
   return {
     branchId,

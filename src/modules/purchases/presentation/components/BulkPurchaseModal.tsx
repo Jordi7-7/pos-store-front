@@ -1,39 +1,30 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLayoutContext } from '@/providers/LayoutContext';
-import { useDefaultSupplier } from '../hooks/useDefaultSupplier';
+import type { SheetLine } from '../../domain/rules/purchase-lines';
 import { usePurchaseSheetImport } from '../hooks/usePurchaseSheetImport';
-import { useSuppliers } from '../hooks/useSuppliers';
 import { BulkPreviewStep } from './BulkPreviewStep';
 import { BulkUploadStep } from './BulkUploadStep';
 
 interface BulkPurchaseModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Recibe las filas del Excel para ponerlas en la pantalla del ingreso. */
+  onLoadLines: (lines: SheetLine[]) => void;
 }
 
-/** Ingreso masivo desde Excel en dos pasos: subir el archivo y revisar la vista previa. El flujo vive en `usePurchaseSheetImport`. */
-export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({ isOpen, onClose }) => {
+/** Ingreso masivo desde Excel en dos pasos: subir el archivo y revisar la vista previa. Las filas pasan a la pantalla del ingreso, donde se elige el proveedor y se registra. El flujo vive en `usePurchaseSheetImport`. */
+export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({ isOpen, onClose, onLoadLines }) => {
   const { selectedBranchId, selectedBranchName } = useLayoutContext();
-  const { suppliers } = useSuppliers();
-  const { supplierId, setSupplierId } = useDefaultSupplier(suppliers);
-  const [invoiceNumber, setInvoiceNumber] = useState('');
 
   const sheet = usePurchaseSheetImport({
     branchId: selectedBranchId || undefined,
-    supplierId,
-    invoiceNumber,
-    onImported: () => {
-      setInvoiceNumber('');
+    onLoad: (lines) => {
+      onLoadLines(lines);
       onClose();
     },
   });
-
-  const resetAll = () => {
-    setInvoiceNumber('');
-    sheet.reset();
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -49,11 +40,6 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({ isOpen, on
           <BulkUploadStep
             branchId={selectedBranchId || undefined}
             branchName={selectedBranchName}
-            suppliers={suppliers}
-            supplierId={supplierId}
-            onSupplierChange={setSupplierId}
-            invoiceNumber={invoiceNumber}
-            onInvoiceChange={setInvoiceNumber}
             fileInputRef={sheet.fileInputRef}
             onPickFile={sheet.pickFile}
             onFileSelected={sheet.onFileSelected}
@@ -65,16 +51,14 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({ isOpen, on
             errors={sheet.errors}
             names={sheet.names}
             errorCount={sheet.errorCount}
-            invoiceNumber={invoiceNumber}
             branchId={selectedBranchId || undefined}
             branchName={selectedBranchName}
             globalError={sheet.globalError}
             isValidating={sheet.isValidating}
             isValidated={sheet.isValidated}
-            isImporting={sheet.isImporting}
             canConfirm={sheet.canConfirm}
-            onReset={resetAll}
-            onConfirm={sheet.confirm}
+            onReset={sheet.reset}
+            onConfirm={sheet.loadToScreen}
             onCancel={onClose}
           />
         )}
