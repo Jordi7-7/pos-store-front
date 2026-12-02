@@ -5,6 +5,7 @@ import { useAuditReprint } from '../hooks/useAuditReprint';
 import { useTenant } from '../../../auth/presentation/hooks/useSession';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ThermalTicketModal } from '../../../printing/presentation/components/ThermalTicketModal';
+import { ExchangeTicketModal } from '../../../printing/presentation/components/ExchangeTicketModal';
 import { ThermalClosingTicketModal } from '../../../printing/presentation/components/ThermalClosingTicketModal';
 import { AuditHeader } from './audit/AuditHeader';
 import { AuditFormulasGuide } from './audit/AuditFormulasGuide';
@@ -43,7 +44,7 @@ export const CashSessionAuditModal: React.FC<CashSessionAuditModalProps> = ({ se
               />
               {showFormulasGuide && <AuditFormulasGuide details={details} onClose={() => setShowFormulasGuide(false)} />}
               <AuditReconciliation details={details} />
-              <AuditMovements details={details} onPrintSale={reprint.printSale} />
+              <AuditMovements details={details} onPrintSale={reprint.printSale} onPrintExchange={reprint.printExchange} />
 
             </div>
           )}
@@ -53,6 +54,8 @@ export const CashSessionAuditModal: React.FC<CashSessionAuditModalProps> = ({ se
       {reprint.saleTicket && (
         <ThermalTicketModal isOpen onClose={reprint.closeSaleTicket} saleData={reprint.saleTicket} tenantRuc={publicTenant?.ruc || ''} />
       )}
+
+      {reprint.exchangeTicket && <ExchangeTicketModal onClose={reprint.closeExchangeTicket} exchange={reprint.exchangeTicket} tenantRuc={publicTenant?.ruc || ''} />}
 
       {reprint.closingTicket && (
         <ThermalClosingTicketModal

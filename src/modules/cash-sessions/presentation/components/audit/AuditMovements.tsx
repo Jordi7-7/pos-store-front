@@ -9,9 +9,10 @@ import { SaleOutcomeBadges } from '@/shared/presentation/components/SaleOutcomeB
 interface AuditMovementsProps {
   details: CashSessionDetailsVM;
   onPrintSale: (sale: CashSessionSaleVM) => void;
+  onPrintExchange: (exchangeId: string) => void;
 }
 
-export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrintSale }) => {
+export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrintSale, onPrintExchange }) => {
   const [activeTab, setActiveTab] = useState<'sales' | 'expenses' | 'refunds' | 'exchanges'>('sales');
 
   return (
@@ -194,7 +195,7 @@ export const AuditMovements: React.FC<AuditMovementsProps> = ({ details, onPrint
           (details.exchanges.length === 0 ? (
             <div className="text-center py-16 text-neutral text-xs italic">No se registraron cambios de prenda en esta sesión.</div>
           ) : (
-            <ExchangesTable exchanges={details.exchanges} />
+            <ExchangesTable exchanges={details.exchanges} onPrint={onPrintExchange} />
           ))}
 
         {activeTab === 'refunds' &&
