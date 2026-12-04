@@ -25,7 +25,12 @@ export function useExchangeNewItems(branchId: string) {
   }, []);
 
   const focusScan = useCallback(() => {
-    setTimeout(() => scanRef.current?.focus(), 100);
+    setTimeout(() => {
+      const active = document.activeElement;
+      // No le quita el cursor a otro campo que el cajero ya esté usando (p. ej. la referencia a medio escribir)
+      if (active instanceof HTMLElement && active !== scanRef.current && active.matches('input, textarea, select, [contenteditable="true"]')) return;
+      scanRef.current?.focus();
+    }, 100);
   }, []);
 
   const addNewItem = useCallback((item: Omit<NewExchangeItem, 'quantity'>) => {

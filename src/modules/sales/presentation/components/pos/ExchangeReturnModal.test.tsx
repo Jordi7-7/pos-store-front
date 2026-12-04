@@ -171,10 +171,18 @@ describe('por dónde vuelve o se paga el dinero', () => {
     const opened = await openExchange();
     await opened.scan('GOR-ROJO');
     await screen.findByText('SKU: GOR-ROJO');
-    // Tras agregar, el cursor vuelve al buscador un instante después: si no se espera, puede quitárselo a la referencia a medio escribir
-    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByPlaceholderText(/Escanear/)));
     return opened;
   }
+
+  it('tras escanear, el regreso del cursor al buscador no se lo quita a la referencia que el cajero ya está escribiendo', async () => {
+    await openQuotedExchange({ difference: 5 });
+    await choose('Método de la diferencia', 'Banco');
+    const reference = screen.getByLabelText('Número de referencia');
+    await userEvent.click(reference);
+    // Deja pasar el regreso diferido del cursor al buscador (100 ms)
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(document.activeElement).toBe(reference);
+  });
 
   it('si el cliente paga, envía la diferencia mostrada con su método y referencia, y entrega el comprobante', async () => {
     const receipt = { id: 'x', difference: 5 };
