@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LabelItem } from '../entities/label';
-import { buildSheets, codesPerLabel, countLabels, splitIntoBatches } from './label-sheets';
+import { buildSheets, codesPerLabel, countLabels, skipLabels, splitIntoBatches } from './label-sheets';
 
 const item = (sku: string, quantity: number): LabelItem => ({ sku, name: sku, price: 1, quantity });
 const shape = (sheets: ReturnType<typeof buildSheets>) => sheets.map((sheet) => `${sheet.items.map((i) => i.sku).join('+')} x${sheet.copies}`);
@@ -35,6 +35,36 @@ describe('reparto de códigos en etiquetas', () => {
 
   it('una cantidad vacía o fraccionaria cuenta como un entero de al menos uno', () => {
     expect(countLabels(buildSheets([item('A', 0), item('B', 2.9)], 1))).toBe(3);
+  });
+});
+
+describe('continuar un envío detenido', () => {
+  const sheets = buildSheets([item('A', 5), item('B', 3), item('C', 2)], 1); // A x5, B x3, C x2
+
+  it('quita las etiquetas que ya salieron y parte las copias donde se corta', () => {
+    expect(shape(skipLabels(sheets, 7))).toEqual(['B x1', 'C x2']);
+    expect(shape(skipLabels(sheets, 2))).toEqual(['A x3', 'B x3', 'C x2']);
+  });
+
+  it('si se corta justo entre dos productos, no deja una etiqueta vacía', () => {
+    expect(shape(skipLabels(sheets, 5))).toEqual(['B x3', 'C x2']);
+  });
+
+  it('sin nada impreso deja todo igual, y con todo impreso (o más) no deja nada', () => {
+    expect(skipLabels(sheets, 0)).toEqual(sheets);
+    expect(skipLabels(sheets, 10)).toEqual([]);
+    expect(skipLabels(sheets, 99)).toEqual([]);
+  });
+
+  it('un valor negativo, fraccionario o ilegible se trata como un entero de al menos cero', () => {
+    expect(countLabels(skipLabels(sheets, -3))).toBe(10);
+    expect(countLabels(skipLabels(sheets, 2.9))).toBe(8);
+    expect(countLabels(skipLabels(sheets, Number.NaN))).toBe(10);
+  });
+
+  it('también con dos códigos por etiqueta: lo ya impreso más lo que falta suma el total', () => {
+    const two = buildSheets([item('A', 5), item('B', 3)], 2);
+    expect(countLabels(skipLabels(two, 3)) + 3).toBe(countLabels(two));
   });
 });
 

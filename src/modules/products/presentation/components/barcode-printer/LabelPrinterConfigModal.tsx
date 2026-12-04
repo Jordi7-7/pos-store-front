@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bluetooth, CheckCircle2, Gauge, Loader2, Monitor, Printer, Unplug, Zap } from 'lucide-react';
+import { Activity, Bluetooth, CheckCircle2, Gauge, Loader2, Monitor, Printer, Unplug, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -41,9 +41,9 @@ const Section: React.FC<{ step: number; title: string; children: React.ReactNode
 export const LabelPrinterConfigModal: React.FC<LabelPrinterConfigModalProps> = ({ isOpen, onClose, printer, storeName }) => {
   const { config, connected, supported, update, connect, disconnect } = printer;
   const format = useTicketFormat();
-  const [busy, setBusy] = useState<'connect' | 'test' | 'calibrate' | null>(null);
+  const [busy, setBusy] = useState<'connect' | 'test' | 'calibrate' | 'status' | null>(null);
 
-  const run = async (kind: 'connect' | 'test' | 'calibrate', action: () => Promise<void>) => {
+  const run = async (kind: 'connect' | 'test' | 'calibrate' | 'status', action: () => Promise<void>) => {
     setBusy(kind);
     try {
       await action();
@@ -67,6 +67,14 @@ export const LabelPrinterConfigModal: React.FC<LabelPrinterConfigModalProps> = (
     run('calibrate', async () => {
       await labelPrinterService.calibrate();
       toast.success('Calibrando: la impresora avanzará unas etiquetas. Espera a que termine.');
+    });
+
+  const handleStatus = () =>
+    run('status', async () => {
+      const status = await labelPrinterService.queryStatus();
+      if (!status) toast.warning('La impresora no contestó. Puede que tu modelo no entienda la consulta, o que esté trabada: apágala y enciéndela y vuelve a probar.', { duration: 10000 });
+      else if (status.ready) toast.success(status.summary);
+      else toast.warning(status.summary, { duration: 10000 });
     });
 
   return (
@@ -179,6 +187,12 @@ export const LabelPrinterConfigModal: React.FC<LabelPrinterConfigModalProps> = (
                       {busy === 'calibrate' ? <Loader2 className="animate-spin" /> : <Gauge />}
                       Calibrar rollo
                     </Button>
+                    {config.protocol === 'TSPL' && (
+                      <Button type="button" variant="outline" onClick={handleStatus} disabled={!connected || busy !== null} title="Le pregunta a la impresora si está lista, en pausa, con atasco o sin papel">
+                        {busy === 'status' ? <Loader2 className="animate-spin" /> : <Activity />}
+                        Estado de la impresora
+                      </Button>
+                    )}
                     {connected && (
                       <Button type="button" variant="ghost" onClick={() => void disconnect().then(() => toast.info('Impresora desvinculada.'))} disabled={busy !== null}>
                         <Unplug />

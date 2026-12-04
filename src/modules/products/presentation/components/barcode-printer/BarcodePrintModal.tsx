@@ -7,11 +7,13 @@ import { useTenant } from '@/modules/auth/presentation/hooks/useSession';
 import { deviceErrorMessage, isNoPrinterConfigured } from '@/modules/printing/domain/rules/device-error';
 import { buildSheets, codesPerLabel, countLabels } from '@/modules/printing/domain/rules/label-sheets';
 import { printLabelsWithSystemDriver } from '@/modules/printing/infrastructure/labels/label-browser-print';
+import { LabelPrintInterrupted } from '@/modules/printing/application/ports/label-printer';
 import { labelPrinterService } from '@/modules/printing/infrastructure/printers/label-printer.service';
 import { useLabelPrinter } from '@/modules/printing/presentation/hooks/useLabelPrinter';
 import { useTicketFormat } from '@/modules/printing/presentation/hooks/useTicketFormat';
 import { BarcodePreviewPanel } from './BarcodePreviewPanel';
 import { BarcodeQueueList } from './BarcodeQueueList';
+import { PrintInterruptedNotice } from './PrintInterruptedNotice';
 import { LabelPrinterConfigModal } from './LabelPrinterConfigModal';
 import type { BarcodeLabelItem } from './types';
 
@@ -35,6 +37,8 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({ isOpen, on
   const [isPrinting, setIsPrinting] = useState(false);
   const [progress, setProgress] = useState<{ sent: number; total: number } | null>(null);
   const [isStopping, setIsStopping] = useState(false);
+  // Un envío que se detuvo a medias: lo que se mandó y cuántas ya habían salido al empezarlo
+  const [interrupted, setInterrupted] = useState<{ sent: number; alreadyPrinted: number } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -59,21 +63,28 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({ isOpen, on
   };
   const setAllQuantities = (quantity: number) => onUpdateItems(items.map((item) => ({ ...item, quantity })));
 
-  const printDirect = async () => {
+  /** Imprime la lista; `alreadyPrinted` son las etiquetas del principio que ya salieron y no se repiten. */
+  const printDirect = async (alreadyPrinted = 0) => {
     const abort = new AbortController();
     abortRef.current = abort;
     setIsPrinting(true);
     setIsStopping(false);
-    setProgress({ sent: 0, total: labelCount });
+    setInterrupted(null);
+    setProgress({ sent: 0, total: labelCount - alreadyPrinted });
     try {
-      const { sent, total, cancelled } = await labelPrinterService.printLabels(items, storeName, ticketFormat, { signal: abort.signal, onProgress: (done, of) => setProgress({ sent: done, total: of }) });
-      if (cancelled) toast.info(`Envío detenido: se enviaron ${sent} de ${total}. Revisa cuántas salieron antes de imprimir las que faltan.`, { duration: 10000 });
-      else toast.success(`${total} ${total === 1 ? 'etiqueta enviada' : 'etiquetas enviadas'} a la impresora.`);
+      const { sent, total, cancelled } = await labelPrinterService.printLabels(items, storeName, ticketFormat, { skip: alreadyPrinted, signal: abort.signal, onProgress: (done, of) => setProgress({ sent: done, total: of }) });
+      if (cancelled) {
+        setInterrupted({ sent: alreadyPrinted + sent, alreadyPrinted });
+        toast.info(`Envío detenido: se enviaron ${sent} de ${total}. Cuenta cuántas salieron para continuar desde ahí.`, { duration: 10000 });
+      } else {
+        toast.success(`${alreadyPrinted > 0 ? `Las ${total} etiquetas que faltaban` : `${total} ${total === 1 ? 'etiqueta enviada' : 'etiquetas enviadas'}`} se enviaron a la impresora.`);
+      }
     } catch (err) {
       if (isNoPrinterConfigured(err)) {
         setShowConfig(true);
         toast.info('Conecta tu impresora para imprimir directo.');
       } else {
+        if (err instanceof LabelPrintInterrupted) setInterrupted({ sent: alreadyPrinted + err.sent, alreadyPrinted });
         toast.error(`No se pudo imprimir: ${deviceErrorMessage(err, 'revisa que la impresora esté encendida y conectada')}`, { duration: 10000 });
       }
     } finally {
@@ -127,6 +138,8 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({ isOpen, on
             </div>
           </div>
 
+          {interrupted && <PrintInterruptedNotice key={`${interrupted.alreadyPrinted}-${interrupted.sent}`} sent={interrupted.sent} total={labelCount} alreadyPrinted={interrupted.alreadyPrinted} disabled={isPrinting} onContinue={(printed) => void printDirect(printed)} onDismiss={() => setInterrupted(null)} />}
+
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <p className="text-xs text-muted-foreground">
               Total: {perLabel === 2 && <><strong className="font-mono text-sm text-foreground">{totalCodes}</strong> códigos en </>}
@@ -143,7 +156,7 @@ export const BarcodePrintModal: React.FC<BarcodePrintModalProps> = ({ isOpen, on
                 Imprimir con el controlador del sistema
               </Button>
               {printer.connected ? (
-                <Button type="button" size="sm" onClick={printDirect} disabled={items.length === 0 || isPrinting}>
+                <Button type="button" size="sm" onClick={() => void printDirect()} disabled={items.length === 0 || isPrinting}>
                   {isPrinting ? <Loader2 className="animate-spin" /> : <Printer />}
                   {isPrinting ? `Enviando ${progress?.sent ?? 0} de ${progress?.total ?? labelCount}…` : `Imprimir ${labelCount} ${labelWord}`}
                 </Button>

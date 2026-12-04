@@ -1,15 +1,16 @@
-import type { LabelPrinter, LabelPrintOptions, LabelPrintResult } from '../../application/ports/label-printer';
+import { LabelPrintInterrupted, type LabelPrinter, type LabelPrintOptions, type LabelPrintResult } from '../../application/ports/label-printer';
 import type { LabelDpi, LabelItem, LabelProtocol } from '../../domain/entities/label';
 import type { TicketFormat } from '../../domain/entities/ticket';
 import type { MonoBitmap } from '../../domain/rules/label-bitmap';
 import type { LabelSpec } from '../../domain/rules/label-layout';
 import { layoutLabel } from '../../domain/rules/label-layout';
-import { buildSheets, codesPerLabel, countLabels, splitIntoBatches, type LabelSheet, type LabelStyle } from '../../domain/rules/label-sheets';
+import { buildSheets, codesPerLabel, countLabels, skipLabels, splitIntoBatches, type LabelSheet, type LabelStyle } from '../../domain/rules/label-sheets';
 import { canvasToBitmap, renderMeasureCanvas, renderSheetBitmap } from '../labels/label-canvas';
 import { tsplCalibrate, tsplImageJob, zplCalibrate, zplImageJob } from '../labels/label-commands';
 import { portRegistry } from './port-registry';
 import { getSerial, type SerialPortLike } from './web-serial';
 import { isDevicePickerCancelled, NO_PRINTER_CONFIGURED } from '../../domain/rules/device-error';
+import { describeTsplStatus, type LabelPrinterStatus } from '../../domain/rules/label-status';
 
 export interface LabelPrinterConfig extends LabelStyle {
   widthMm: number;
@@ -63,6 +64,8 @@ const LABELS_PER_BATCH = 8;
 const PRINT_MS_PER_LABEL = 200;
 /** Si un bloque no se logra escribir en este tiempo, la impresora o la conexión dejaron de recibir. */
 const STALL_MS = 30_000;
+/** Cuánto se espera la respuesta a la consulta de estado. */
+const STATUS_TIMEOUT_MS = 3000;
 /** Abrir también puede quedarse sin respuesta; pasado esto se reintenta. */
 const OPEN_TIMEOUT_MS = 15_000;
 /** Cerrar un puerto trabado puede no terminar nunca: no se espera más que esto. */
@@ -223,6 +226,12 @@ class LabelPrinterService implements LabelPrinter {
     const total = batches.reduce((sum, batch) => sum + labelsOf(batch), 0);
     let sent = 0;
     let lastBytes = 0;
+    // TEMPORAL: registro para averiguar por qué la impresora deja de recibir (borrar al encontrar la causa)
+    const startedAt = performance.now();
+    let sentBytes = 0;
+    let jobNumber = 0;
+    const trace = (message: string, extra: Record<string, unknown> = {}) => console.warn(`[etiquetas] ${message}`, { seg: Number(((performance.now() - startedAt) / 1000).toFixed(1)), ...extra });
+    trace('envío iniciado', { tandas: batches.length, etiquetas: total });
     try {
       if (!port.writable) throw new Error('El puerto de la impresora no admite escritura.');
       const writer = port.writable.getWriter();
@@ -231,12 +240,17 @@ class LabelPrinterService implements LabelPrinter {
           if (index > 0) await pause(labelsOf(batches[index - 1] ?? []) * PRINT_MS_PER_LABEL, signal);
           if (signal?.aborted) break;
           lastBytes = 0;
+          trace(`tanda ${index + 1}/${batches.length}`, { trabajos: batch.length, etiquetas: labelsOf(batch), bytesAcumulados: sentBytes });
           for (const { bytes, labels } of batch) {
             // Solo se cancela entre trabajos: una imagen a medias deja a la impresora esperando el resto
             if (signal?.aborted) break;
+            jobNumber += 1;
+            const jobStartedAt = performance.now();
             for (let offset = 0; offset < bytes.length; offset += CHUNK_BYTES) {
               await within(writer.write(bytes.slice(offset, offset + CHUNK_BYTES)), STALL_MS);
             }
+            sentBytes += bytes.length;
+            trace(`trabajo ${jobNumber} enviado`, { bytes: bytes.length, copias: labels, escrituraMs: Math.round(performance.now() - jobStartedAt), bytesAcumulados: sentBytes, etiquetasEnviadas: sent + labels });
             lastBytes += bytes.length;
             sent += labels;
             onProgress?.(sent, total);
@@ -246,6 +260,7 @@ class LabelPrinterService implements LabelPrinter {
       } catch (error) {
         // Sin esperarlo: con la conexión trabada puede no terminar
         void writer.abort?.().catch(() => undefined);
+        trace(error instanceof StalledError ? 'la impresora dejó de recibir' : 'fallo al enviar', { trabajoEnCurso: jobNumber, bytesAcumulados: sentBytes, etiquetasEnviadas: sent, error: String(error) });
         throw error;
       } finally {
         writer.releaseLock();
@@ -253,10 +268,11 @@ class LabelPrinterService implements LabelPrinter {
     } catch (error) {
       await this.closeQuietly(port);
       if (error instanceof StalledError) {
-        throw new Error(`la impresora dejó de recibir (enviadas ${sent} de ${total}). Apágala y enciéndela, revisa cuántas salieron e imprime las que faltan.`, { cause: error });
+        throw new LabelPrintInterrupted(sent, total, `la impresora dejó de recibir (enviadas ${sent} de ${total}). Apágala y enciéndela, cuenta cuántas salieron y continúa desde ahí.`, { cause: error });
       }
       throw error;
     }
+    trace('envío terminado', { trabajos: jobNumber, bytes: sentBytes, etiquetas: sent });
     this.closing = this.closeAfter(port, Math.min(MAX_DRAIN_MS, Math.max(MIN_DRAIN_MS, (lastBytes / BYTES_PER_SECOND) * 1000)));
     return sent;
   }
@@ -287,12 +303,43 @@ class LabelPrinterService implements LabelPrinter {
   /** Imprime las etiquetas directamente por el puerto (USB o Bluetooth), por tandas. */
   async printLabels(items: LabelItem[], storeName: string, format: TicketFormat, options: LabelPrintOptions = {}): Promise<LabelPrintResult> {
     const config = this.getConfig();
-    const sheets = buildSheets(items ?? [], codesPerLabel(config));
+    const sheets = skipLabels(buildSheets(items ?? [], codesPerLabel(config)), options.skip ?? 0);
     const total = countLabels(sheets);
     if (total === 0) return { sent: 0, total, cancelled: false };
     const batches = splitIntoBatches(sheets, LABELS_PER_BATCH).map((batch) => batch.map((sheet) => ({ bytes: this.jobFor(sheet, storeName, format, config), labels: sheet.copies })));
     const sent = await this.send(batches, options);
     return { sent, total, cancelled: sent < total };
+  }
+
+  /**
+   * Le pregunta a la impresora (TSPL, `ESC !?`) cómo está: lista, en pausa, con atasco, sin papel… `null` si no contestó, lo
+   * que pasa si su modelo no entiende la consulta o si está trabada y no responde.
+   */
+  async queryStatus(): Promise<LabelPrinterStatus | null> {
+    const port = await this.openPort();
+    let answer: number | null = null;
+    try {
+      if (!port.writable || !port.readable) throw new Error('El puerto de la impresora no admite escritura y lectura.');
+      const writer = port.writable.getWriter();
+      try {
+        await within(writer.write(new Uint8Array([0x1b, 0x21, 0x3f])), STATUS_TIMEOUT_MS);
+      } finally {
+        writer.releaseLock();
+      }
+      const reader = port.readable.getReader();
+      try {
+        const read = await within(reader.read(), STATUS_TIMEOUT_MS);
+        answer = read.value?.[0] ?? null;
+      } catch (error) {
+        if (!(error instanceof StalledError)) throw error;
+      } finally {
+        void reader.cancel().catch(() => undefined);
+        reader.releaseLock();
+      }
+    } finally {
+      await this.closeQuietly(port);
+    }
+    return answer === null ? null : describeTsplStatus(answer);
   }
 
   /** Dos etiquetas de prueba: una de medidas (marco y regla) y una de muestra con el diseño real. */

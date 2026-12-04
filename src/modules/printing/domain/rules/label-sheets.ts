@@ -49,6 +49,24 @@ export function buildSheets(queue: readonly LabelItem[], perLabel: CodesPerLabel
 export const countLabels = (sheets: readonly LabelSheet[]): number => sheets.reduce((total, sheet) => total + sheet.copies, 0);
 
 /**
+ * Quita las primeras `count` etiquetas físicas (las que ya salieron) y deja el resto en el mismo orden, partiendo las copias de
+ * la etiqueta donde se corta. Sirve para continuar un envío que se detuvo sin repetir lo que ya está impreso.
+ */
+export function skipLabels(sheets: readonly LabelSheet[], count: number): LabelSheet[] {
+  let toSkip = Math.max(0, Math.floor(Number(count) || 0));
+  const rest: LabelSheet[] = [];
+  for (const sheet of sheets) {
+    if (toSkip >= sheet.copies) {
+      toSkip -= sheet.copies;
+      continue;
+    }
+    rest.push(toSkip > 0 ? { items: sheet.items, copies: sheet.copies - toSkip } : sheet);
+    toSkip = 0;
+  }
+  return rest;
+}
+
+/**
  * Parte las etiquetas físicas en tandas de como mucho `size`, dividiendo las copias cuando hace falta: así la impresora
  * recibe poco de cada vez y alcanza a imprimirlo antes de la siguiente tanda.
  */

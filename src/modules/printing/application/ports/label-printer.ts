@@ -7,6 +7,20 @@ export interface LabelPrintOptions {
   onProgress?: (sent: number, total: number) => void;
   /** Para dejar de enviar. No corta una etiqueta a la mitad: para antes de la siguiente. */
   signal?: AbortSignal;
+  /** Etiquetas del principio de la lista que ya salieron y no se vuelven a mandar (para continuar un envío detenido). */
+  skip?: number;
+}
+
+/** El envío se detuvo a medias (la impresora dejó de recibir): cuántas etiquetas alcanzó a mandar de las que quedaban. */
+export class LabelPrintInterrupted extends Error {
+  constructor(
+    readonly sent: number,
+    readonly total: number,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+  }
 }
 
 export interface LabelPrintResult {
