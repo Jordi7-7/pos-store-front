@@ -1,5 +1,6 @@
 import type { FileMatch, ImageAssignment } from '../../domain/entities/image-files.entity';
 import { apiClient } from '@/lib/apiClient';
+import { ProductSearchField, ProductSearchMatch } from '../../domain/enums';
 import type { PaginatedResult } from '@/shared/domain/value-objects/paginated';
 import type {
   BulkImportProductsInput,
@@ -29,6 +30,9 @@ export class ProductsHttpRepository implements ProductsRepository {
     if (query?.page) params.append('page', String(query.page));
     if (query?.limit) params.append('limit', String(query.limit));
     if (query?.search) params.append('search', query.search);
+    if (query?.search && query.searchField && query.searchField !== ProductSearchField.ALL) params.append('searchField', query.searchField);
+    if (query?.search && query.searchMatch && query.searchMatch !== ProductSearchMatch.CONTAINS) params.append('searchMatch', query.searchMatch);
+    if (query?.categoryId) params.append('categoryId', query.categoryId);
     if (query?.type) params.append('type', query.type);
     if (query?.branchId) params.append('branchId', query.branchId);
     if (query?.stockStatus) params.append('stockStatus', query.stockStatus);

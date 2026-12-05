@@ -7,7 +7,7 @@ interface ProductsPage {
   data: Array<{ id: string; name: string; variants: Array<{ id: string; stocks?: Array<{ branchId: string; quantity: number }> }> }>;
 }
 
-test('el selector de existencias filtra el listado en el servidor: con existencias, en cero y todas', async ({ page, request }) => {
+test('el filtro de existencias (en el panel «Filtros») filtra el listado en el servidor: con existencias, en cero y todas', async ({ page, request }) => {
   const admin = await adminApi(request);
   const stamp = Date.now().toString().slice(-8);
   const withStock = `Producto e2e filtro CON ${stamp}`;
@@ -33,6 +33,7 @@ test('el selector de existencias filtra el listado en el servidor: con existenci
     await expect(page.getByText(withStock).first()).toBeVisible();
     await expect(page.getByText(atZero).first()).toBeVisible();
 
+    await page.getByRole('button', { name: /Filtros/ }).click();
     const select = page.getByLabel('Existencias');
     await expect(select.locator('option')).toHaveText(['Todas las existencias', 'Con existencias', 'Existencia en cero', 'Existencia en negativo']);
 

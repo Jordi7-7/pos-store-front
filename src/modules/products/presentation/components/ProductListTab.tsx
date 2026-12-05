@@ -6,7 +6,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PaginationControls } from '@/shared/presentation/components/PaginationControls';
-import { ProductType, type StockStatus } from '../../domain/enums';
+import { countActiveFilters, DEFAULT_PRODUCT_LIST_FILTERS, filtersForScannedCode, type ProductListFilters } from '../../domain/rules/product-list-filters';
 import { isVariableProduct, labelLinesFor } from '../../domain/rules/product-stock';
 import { useProductSearch } from '../hooks/useProductSearch';
 import { useProductSelection } from '../hooks/useProductSelection';
@@ -30,10 +30,9 @@ interface ProductListTabProps {
   onLimitChange: (limit: number) => void;
   search: string;
   onSearchChange: (search: string) => void;
-  productType?: ProductType;
-  onProductTypeChange?: (type?: ProductType) => void;
-  stockStatus?: StockStatus;
-  onStockStatusChange?: (status?: StockStatus) => void;
+  /** Filtros del panel «Filtros»: campo y coincidencia de la búsqueda, categoría, tipo y existencias. */
+  filters: ProductListFilters;
+  onFiltersChange: (filters: ProductListFilters) => void;
 }
 
 /**
@@ -42,7 +41,7 @@ interface ProductListTabProps {
  */
 export const ProductListTab: React.FC<ProductListTabProps> = ({
   products, isLoading, categories, selectedBranchId, meta, onPageChange, onLimitChange,
-  search, onSearchChange, productType, onProductTypeChange, stockStatus, onStockStatusChange,
+  search, onSearchChange, filters, onFiltersChange,
 }) => {
   const { can } = usePermissions();
   const canEdit = can(APP_PERMISSIONS.PRODUCTS_EDIT);
@@ -76,33 +75,34 @@ export const ProductListTab: React.FC<ProductListTabProps> = ({
   const isAll = !selectedBranchId;
 
   const resetPage = () => onPageChange(1);
-  const searchField = useProductSearch(search, onSearchChange, resetPage);
+  const searchBox = useProductSearch(search, onSearchChange, resetPage);
   const clearFilters = () => {
-    searchField.clear();
-    onProductTypeChange?.(undefined);
-    onStockStatusChange?.(undefined);
+    searchBox.clear();
+    onFiltersChange(DEFAULT_PRODUCT_LIST_FILTERS);
     resetPage();
   };
 
   return (
     <div className="space-y-4">
       <ProductListToolbar
-        searchInput={searchField.input}
-        onSearchInputChange={searchField.setInput}
-        onSearchSubmit={searchField.applyNow}
-        onScan={searchField.applyCode}
-        onResetPage={resetPage}
-        productType={productType}
-        onProductTypeChange={onProductTypeChange}
-        stockStatus={stockStatus}
-        onStockStatusChange={onStockStatusChange}
+        searchInput={searchBox.input}
+        onSearchInputChange={searchBox.setInput}
+        onSearchSubmit={searchBox.applyNow}
+        onScan={(code) => {
+          const scanFilters = filtersForScannedCode(filters);
+          if (scanFilters !== filters) onFiltersChange(scanFilters);
+          searchBox.applyCode(code);
+        }}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        categories={categories}
       />
 
       <Card className="gap-0 overflow-hidden p-0">
         <ProductListSummary
           total={meta.total}
           isConsolidated={isAll}
-          hasActiveFilters={Boolean(search || productType || stockStatus)}
+          hasActiveFilters={Boolean(search) || countActiveFilters(filters) > 0}
           onClearFilters={clearFilters}
           canPrint={canPrintBarcodes}
           selectedCount={selection.count}
