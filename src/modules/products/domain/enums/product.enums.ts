@@ -86,6 +86,34 @@ export const StockStatusLabels: Record<StockStatus, string> = {
   [StockStatus.NEGATIVE]: 'Existencia en negativo',
 };
 
+/** En qué campo busca el texto del listado de productos (lo resuelve el servidor). `ALL`: nombre, SKU y código de barras. */
+export enum ProductSearchField {
+  ALL = 'ALL',
+  NAME = 'NAME',
+  SKU = 'SKU',
+  BARCODE = 'BARCODE',
+}
+
+export const ProductSearchFieldLabels: Record<ProductSearchField, string> = {
+  [ProductSearchField.ALL]: 'Todo',
+  [ProductSearchField.SKU]: 'SKU',
+  [ProductSearchField.NAME]: 'Nombre',
+  [ProductSearchField.BARCODE]: 'Cód. barras',
+};
+
+/** Cómo coincide el texto del buscador con el campo (siempre sin distinguir mayúsculas). */
+export enum ProductSearchMatch {
+  CONTAINS = 'CONTAINS',
+  STARTS_WITH = 'STARTS_WITH',
+  EXACT = 'EXACT',
+}
+
+export const ProductSearchMatchLabels: Record<ProductSearchMatch, string> = {
+  [ProductSearchMatch.CONTAINS]: 'Contiene',
+  [ProductSearchMatch.STARTS_WITH]: 'Empieza por',
+  [ProductSearchMatch.EXACT]: 'Exacta',
+};
+
 /** Entrada o salida manual: lo que entra o sale de una sucursal. */
 export enum InventoryDocumentKind {
   ENTRY = 'ENTRY',

@@ -1,4 +1,4 @@
-import type { ProductType, StockStatus } from '../../domain/enums';
+import type { ProductSearchField, ProductSearchMatch, ProductType, StockStatus } from '../../domain/enums';
 import type { ProductEntity } from '../../domain/entities/product.entity';
 import type { CreatedVariantEntity, PosSearchResult, PosVariantEntity, VariantLookup } from '../../domain/entities/catalog.entity';
 import type { PaginatedResult } from '@/shared/domain/value-objects/paginated';
@@ -138,6 +138,12 @@ export interface ProductsQuery {
   page?: number;
   limit?: number;
   search?: string;
+  /** En qué campo se busca `search`; sin valor (o `ALL`), en nombre, SKU y código de barras. */
+  searchField?: ProductSearchField;
+  /** Cómo coincide `search`: contiene (por defecto), empieza por o exacta. */
+  searchMatch?: ProductSearchMatch;
+  /** Solo los productos de esa categoría. */
+  categoryId?: string;
   type?: ProductType;
   branchId?: string;
   /** Solo los productos en ese estado de existencias; sin valor, todos. */
